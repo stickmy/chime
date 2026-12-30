@@ -272,6 +272,7 @@ struct LiquidPreviewRootView: View {
             inspectorPane
                 .frame(minWidth: 330, idealWidth: 350, maxWidth: 390, maxHeight: .infinity)
         }
+        .ignoresSafeArea(.all, edges: .top)
         .frame(minWidth: 850, minHeight: 600)
     }
 
@@ -315,7 +316,7 @@ struct LiquidPreviewRootView: View {
                 .padding(3)
                 .glassEffect(.regular.interactive(), in: .capsule)
             }
-            .padding(.top, 18)
+            .padding(.top, 14)
 
             Spacer(minLength: 16)
 
@@ -389,10 +390,8 @@ struct LiquidPreviewRootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             backdropLayer
-                .ignoresSafeArea(.all, edges: .top)
                 .clipped()
         }
-        .clipped()
         .environment(\.colorScheme, isStageDark ? .dark : .light)
     }
 
@@ -545,7 +544,7 @@ struct LiquidPreviewRootView: View {
             }
         }
         .formStyle(.grouped)
-        .contentMargins(.top, 18, for: .scrollContent)
+        .contentMargins(.top, 34, for: .scrollContent)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             GlassEffectContainer(spacing: 10) {
@@ -664,7 +663,9 @@ private func launchPreview() {
     window.titlebarAppearsTransparent = true
     window.isMovableByWindowBackground = true
     window.center()
-    window.contentView = NSHostingView(rootView: LiquidPreviewRootView())
+    let hostingView = NSHostingView(rootView: LiquidPreviewRootView())
+    hostingView.safeAreaRegions = []
+    window.contentView = hostingView
     window.makeKeyAndOrderFront(nil)
     app.activate(ignoringOtherApps: true)
     withExtendedLifetime(delegate) {

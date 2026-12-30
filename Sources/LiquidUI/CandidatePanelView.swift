@@ -576,17 +576,20 @@ private final class CandidateForegroundView: NSView {
             divRect.fill()
         }
 
-        // Draw crisp vector paging chevrons
+        // Draw crisp vector paging chevrons (explicit labelColor alphas prevent tertiaryLabelColor.withAlphaComponent inversion)
+        let enabledChevron = NSColor.labelColor.withAlphaComponent(isDark ? 0.78 : 0.74)
+        let disabledChevron = NSColor.labelColor.withAlphaComponent(isDark ? 0.22 : 0.18)
+
         if let prevRect = layout.prevPageRect {
             let color = page.hasPreviousPage
-                ? (hoveredPrev ? NSColor.labelColor : NSColor.secondaryLabelColor)
-                : NSColor.tertiaryLabelColor.withAlphaComponent(0.65)
+                ? (hoveredPrev ? NSColor.labelColor : enabledChevron)
+                : disabledChevron
             drawVectorChevron(pointingLeft: true, in: prevRect, color: color)
         }
         if let nextRect = layout.nextPageRect {
             let color = page.hasNextPage
-                ? (hoveredNext ? NSColor.labelColor : NSColor.secondaryLabelColor)
-                : NSColor.tertiaryLabelColor.withAlphaComponent(0.65)
+                ? (hoveredNext ? NSColor.labelColor : enabledChevron)
+                : disabledChevron
             drawVectorChevron(pointingLeft: false, in: nextRect, color: color)
         }
     }
