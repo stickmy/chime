@@ -36,7 +36,10 @@ mkdir -p \
   "$PREFS_APP/Contents/MacOS"
 
 cp "$ROOT/Resources/Info.plist" "$APP_DIR/Contents/Info.plist"
+cp "$ROOT/Resources/menu-icon.pdf" "$APP_DIR/Contents/Resources/menu-icon.pdf"
 cp "$ROOT/Resources/menu-icon.png" "$APP_DIR/Contents/Resources/menu-icon.png"
+cp -R "$ROOT/Resources/zh-Hans.lproj" "$APP_DIR/Contents/Resources/zh-Hans.lproj"
+cp -R "$ROOT/Resources/en.lproj" "$APP_DIR/Contents/Resources/en.lproj"
 cp "$BIN_DIR/RimeLiquidIME" "$APP_DIR/Contents/MacOS/RimeLiquidIME"
 
 # Bundle LiquidPreview as its own nested helper app with an independent CFBundleIdentifier

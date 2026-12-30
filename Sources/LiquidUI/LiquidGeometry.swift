@@ -34,6 +34,7 @@ public enum LiquidGeometry {
         public let preeditFrame: CGRect?
         public let dividerY: CGFloat?
         public let items: [CandidateItemLayout]
+        public let pagingDividerRect: CGRect?
         public let prevPageRect: CGRect?
         public let nextPageRect: CGRect?
     }
@@ -79,7 +80,6 @@ public enum LiquidGeometry {
         let commentGap: CGFloat = 5.0
         let spacing = appearance.candidateSpacing
         let showPaging = appearance.showPagingIndicators && (hasPreviousPage || hasNextPage)
-        let pagingWidth: CGFloat = showPaging ? 22.0 : 0.0
 
         let maxLineHeight = candidates.map { max($0.labelSize.height, $0.textSize.height, $0.commentSize.height) }.max() ?? 20.0
         let rowHeight = ceil(maxLineHeight + itemPadY * 2)
@@ -126,15 +126,29 @@ public enum LiquidGeometry {
             cursorX += itemWidth
         }
 
+        var pagingDividerRect: CGRect?
         var prevRect: CGRect?
         var nextRect: CGRect?
         if showPaging {
-            cursorX += 4.0
-            let chevronH = rowHeight
-            prevRect = CGRect(x: cursorX, y: rowOriginY, width: pagingWidth, height: chevronH)
-            cursorX += pagingWidth
-            nextRect = CGRect(x: cursorX, y: rowOriginY, width: pagingWidth, height: chevronH)
-            cursorX += pagingWidth
+            // Generous optical breathing room: candidates -> 5pt -> 0.5pt divider -> 6.5pt -> ‹ -> 4pt -> › -> 5pt right arc clearance
+            cursorX += 5.0
+            let divH: CGFloat = min(14.0, rowHeight - 10.0)
+            pagingDividerRect = CGRect(
+                x: cursorX,
+                y: rowOriginY + floor((rowHeight - divH) / 2.0),
+                width: 0.5,
+                height: divH
+            )
+            cursorX += 6.5
+
+            let buttonSize: CGFloat = min(max(rowHeight - 6.0, 22.0), 25.0)
+            let buttonY = rowOriginY + floor((rowHeight - buttonSize) / 2.0)
+            let chevronGap: CGFloat = 4.0
+
+            prevRect = CGRect(x: cursorX, y: buttonY, width: buttonSize, height: buttonSize)
+            cursorX += buttonSize + chevronGap
+            nextRect = CGRect(x: cursorX, y: buttonY, width: buttonSize, height: buttonSize)
+            cursorX += buttonSize + 5.0
         }
 
         let candidatesTotalWidth = cursorX + outerInset
@@ -176,6 +190,7 @@ public enum LiquidGeometry {
             preeditFrame: preeditFrame,
             dividerY: dividerY,
             items: items,
+            pagingDividerRect: pagingDividerRect,
             prevPageRect: prevRect,
             nextPageRect: nextRect
         )
@@ -202,7 +217,7 @@ public enum LiquidGeometry {
         }.max() ?? 120.0
 
         let showPaging = appearance.showPagingIndicators && (hasPreviousPage || hasNextPage)
-        let footerHeight: CGFloat = showPaging ? 24.0 : 0.0
+        let footerHeight: CGFloat = showPaging ? 26.0 : 0.0
         let hasHeader = preeditSize != nil && !(preeditSize!.width <= 0)
         let headerHeight: CGFloat = hasHeader ? ceil(max(preeditSize!.height, 18.0) + 12.0) : 0.0
         let dividerHeight: CGFloat = hasHeader ? 1.0 : 0.0
@@ -255,11 +270,13 @@ public enum LiquidGeometry {
         let prevRect: CGRect?
         let nextRect: CGRect?
         if showPaging {
-            let w: CGFloat = 26.0
-            let h: CGFloat = 20.0
-            let y = outerInset + 1.0
-            nextRect = CGRect(x: panelWidth - outerInset - w, y: y, width: w, height: h)
-            prevRect = CGRect(x: panelWidth - outerInset - w * 2 - 2.0, y: y, width: w, height: h)
+            let w: CGFloat = 24.0
+            let h: CGFloat = 22.0
+            let y = outerInset + 2.0
+            let rightMargin: CGFloat = 8.0
+            let gap: CGFloat = 6.0
+            nextRect = CGRect(x: panelWidth - rightMargin - w, y: y, width: w, height: h)
+            prevRect = CGRect(x: panelWidth - rightMargin - w * 2 - gap, y: y, width: w, height: h)
         } else {
             prevRect = nil
             nextRect = nil
@@ -291,6 +308,7 @@ public enum LiquidGeometry {
             preeditFrame: preeditFrame,
             dividerY: dividerY,
             items: items,
+            pagingDividerRect: nil,
             prevPageRect: prevRect,
             nextPageRect: nextRect
         )

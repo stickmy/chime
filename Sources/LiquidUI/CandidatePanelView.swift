@@ -348,14 +348,14 @@ public final class CandidatePanelView: NSView {
         if let prev = layout.prevPageRect, prev.contains(pt), snapshot.page?.hasPreviousPage == true {
             hoveredCandidateIndex = nil
             hoveredPaging = .prev
-            updateHoverPill(to: prev.insetBy(dx: 1, dy: 2), radius: min(8, layout.highlightCornerRadius))
+            updateHoverPill(to: prev, radius: prev.height / 2.0)
             foregroundView.setPagingHover(prev: true, next: false)
             return
         }
         if let next = layout.nextPageRect, next.contains(pt), snapshot.page?.hasNextPage == true {
             hoveredCandidateIndex = nil
             hoveredPaging = .next
-            updateHoverPill(to: next.insetBy(dx: 1, dy: 2), radius: min(8, layout.highlightCornerRadius))
+            updateHoverPill(to: next, radius: next.height / 2.0)
             foregroundView.setPagingHover(prev: false, next: true)
             return
         }
@@ -567,28 +567,54 @@ private final class CandidateForegroundView: NSView {
             }
         }
 
-        // Draw subtle paging chevrons
+        // Draw subtle vertical hairline separating candidates from paging controls
+        if let divRect = layout.pagingDividerRect {
+            let divColor = isDark
+                ? NSColor(white: 1.0, alpha: 0.14)
+                : NSColor(white: 0.0, alpha: 0.10)
+            divColor.setFill()
+            divRect.fill()
+        }
+
+        // Draw crisp vector paging chevrons
         if let prevRect = layout.prevPageRect {
             let color = page.hasPreviousPage
                 ? (hoveredPrev ? NSColor.labelColor : NSColor.secondaryLabelColor)
-                : NSColor.tertiaryLabelColor.withAlphaComponent(0.70)
-            drawCenteredGlyph("‹", in: prevRect, font: fonts.chevron, color: color)
+                : NSColor.tertiaryLabelColor.withAlphaComponent(0.65)
+            drawVectorChevron(pointingLeft: true, in: prevRect, color: color)
         }
         if let nextRect = layout.nextPageRect {
             let color = page.hasNextPage
                 ? (hoveredNext ? NSColor.labelColor : NSColor.secondaryLabelColor)
-                : NSColor.tertiaryLabelColor.withAlphaComponent(0.70)
-            drawCenteredGlyph("›", in: nextRect, font: fonts.chevron, color: color)
+                : NSColor.tertiaryLabelColor.withAlphaComponent(0.65)
+            drawVectorChevron(pointingLeft: false, in: nextRect, color: color)
         }
     }
 
-    private func drawCenteredGlyph(_ glyph: String, in rect: CGRect, font: NSFont, color: NSColor) {
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
-        let size = (glyph as NSString).size(withAttributes: attrs)
-        let origin = CGPoint(
-            x: rect.minX + floor((rect.width - size.width) / 2),
-            y: rect.minY + floor((rect.height - size.height) / 2)
-        )
-        (glyph as NSString).draw(at: origin, withAttributes: attrs)
+    private func drawVectorChevron(pointingLeft: Bool, in rect: CGRect, color: NSColor) {
+        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+        let halfW: CGFloat = 2.1
+        let halfH: CGFloat = 4.2
+        // Subtle optical nudge so the triangle's visual center aligns with the circular button center
+        let cx = rect.midX + (pointingLeft ? -0.35 : 0.35)
+        let cy = rect.midY
+
+        ctx.saveGState()
+        ctx.setStrokeColor(color.cgColor)
+        ctx.setLineWidth(1.5)
+        ctx.setLineCap(.round)
+        ctx.setLineJoin(.round)
+
+        if pointingLeft {
+            ctx.move(to: CGPoint(x: cx + halfW, y: cy + halfH))
+            ctx.addLine(to: CGPoint(x: cx - halfW, y: cy))
+            ctx.addLine(to: CGPoint(x: cx + halfW, y: cy - halfH))
+        } else {
+            ctx.move(to: CGPoint(x: cx - halfW, y: cy + halfH))
+            ctx.addLine(to: CGPoint(x: cx + halfW, y: cy))
+            ctx.addLine(to: CGPoint(x: cx - halfW, y: cy - halfH))
+        }
+        ctx.strokePath()
+        ctx.restoreGState()
     }
 }

@@ -20,18 +20,65 @@
     <string>0.1.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
+    <key>ComponentInputModeDict</key>
+    <dict>
+        <key>tsInputModeListKey</key>
+        <dict>
+            <key>com.shiki.inputmethod.RimeLiquid.Hans</key>
+            <dict>
+                <key>TISInputSourceID</key>
+                <string>com.shiki.inputmethod.RimeLiquid.Hans</string>
+                <key>TISIntendedLanguage</key>
+                <string>zh-Hans</string>
+                <key>tsInputModeAlternateMenuIconFileKey</key>
+                <string>menu-icon.pdf</string>
+                <key>tsInputModeCharacterRepertoireKey</key>
+                <array>
+                    <string>Hans</string>
+                    <string>Hant</string>
+                    <string>Latn</string>
+                </array>
+                <key>tsInputModeDefaultStateKey</key>
+                <true/>
+                <key>tsInputModeIsVisibleKey</key>
+                <true/>
+                <key>tsInputModeMenuIconFileKey</key>
+                <string>menu-icon.pdf</string>
+                <key>tsInputModePaletteIconFileKey</key>
+                <string>menu-icon.pdf</string>
+                <key>tsInputModePrimaryInScriptKey</key>
+                <true/>
+                <key>tsInputModeScriptKey</key>
+                <string>smUnicodeScript</string>
+            </dict>
+        </dict>
+        <key>tsVisibleInputModeOrderedArrayKey</key>
+        <array>
+            <string>com.shiki.inputmethod.RimeLiquid.Hans</string>
+        </array>
+    </dict>
     <key>InputMethodConnectionName</key>
     <string>RimeLiquid_1_Connection</string>
     <key>InputMethodServerControllerClass</key>
     <string>RimeLiquidInputController</string>
     <key>LSBackgroundOnly</key>
-    <true/>
+    <false/>
     <key>LSMinimumSystemVersion</key>
     <string>26.0</string>
+    <key>LSUIElement</key>
+    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>TICapsLockLanguageSwitchCapable</key>
+    <true/>
+    <key>TISInputSourceID</key>
+    <string>com.shiki.inputmethod.RimeLiquid</string>
     <key>TISIntendedLanguage</key>
     <string>zh-Hans</string>
+    <key>tsInputMethodAlternateIconFileKey</key>
+    <string>menu-icon.pdf</string>
     <key>tsInputMethodCharacterRepertoireKey</key>
     <array>
         <string>Hans</string>
@@ -39,6 +86,6 @@
         <string>Latn</string>
     </array>
     <key>tsInputMethodIconFileKey</key>
-    <string>menu-icon.png</string>
+    <string>menu-icon.pdf</string>
 </dict>
 </plist>
