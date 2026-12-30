@@ -68,7 +68,6 @@ public final class CandidatePanelView: NSView {
         glassView.autoresizingMask = []
         glassView.configure(
             cornerRadius: 18,
-            glassStyle: liquidAppearance.glassStyle,
             tintPreset: liquidAppearance.tintPreset
         )
         addSubview(glassView)
@@ -167,7 +166,6 @@ public final class CandidatePanelView: NSView {
         glassView.frame = newBounds
         glassView.configure(
             cornerRadius: layout.outerCornerRadius,
-            glassStyle: liquidAppearance.glassStyle,
             tintPreset: liquidAppearance.tintPreset
         )
         stageView.frame = newBounds

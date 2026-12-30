@@ -4,15 +4,13 @@ import QuartzCore
 /// Always-active macOS Liquid Glass optical surface engineered specifically for non-activating
 /// floating IME panels (100% public AppKit APIs).
 ///
-/// Why this is the default engine instead of bare `NSGlassEffectView`:
-/// - Empirically verified on macOS 26/27: inside a `.nonactivatingPanel` (which must never steal
-///   key focus from the host editor), `NSGlassEffectView` degrades to an inactive matte gray state
-///   with no specular rim, and in Light Mode `.clear` over dark apps produces low-contrast black
-///   text on dark gray.
-/// - Here we combine an always-active translucent `NSVisualEffectView(state: .active)` tuned to
-///   crystalline alpha (`0.76` Clear / `0.90` Regular — avoiding heavy macOS 15 milky frost),
-///   an even-odd punched-out dual-stage floating shadow strictly outside the capsule, curved
-///   lens sheen + inner refraction bevel, and a bright directional Fresnel specular rim.
+/// Optical craftsmanship notes:
+/// - Always-active `NSVisualEffectView(state: .active)` avoids macOS 26/27 `NSGlassEffectView`
+///   degrading into an inactive opaque gray slab inside a `.nonactivatingPanel`.
+/// - Automatically honors macOS System Settings -> Accessibility -> Reduce Transparency &
+///   Increase Contrast in real time without restarting the IME.
+/// - Single razor-thin 0.5pt specular edge (no stacked multi-band rings) paired with an
+///   even-odd punched-out dual-stage floating shadow strictly outside the capsule.
 @MainActor
 public final class LiquidGlassSurfaceView: NSView {
     /// Transparent margin around the capsule inside an `NSPanel` so floating shadows never clip.
@@ -32,15 +30,14 @@ public final class LiquidGlassSurfaceView: NSView {
 
     private let opticalOverlayLayer = CALayer()
     private let tintLayer = CALayer()
-    private let sheenLayer = CAGradientLayer()
     private let innerRimGradient = CAGradientLayer()
     private let innerRimMask = CAShapeLayer()
     private let outerHairlineLayer = CAShapeLayer()
 
     private var currentCornerRadius: CGFloat = 18.0
-    private var currentGlassStyle: GlassMaterialStyle = .regular
     private var currentTintPreset: GlassTintPreset = .adaptive
     private var cachedMaskKey: MaskCacheKey?
+    private var accessibilityObserver: NSObjectProtocol?
 
     private struct MaskCacheKey: Equatable {
         let width: Int
@@ -56,6 +53,12 @@ public final class LiquidGlassSurfaceView: NSView {
     public required init?(coder: NSCoder) {
         super.init(coder: coder)
         setupHierarchy(blendingMode: .behindWindow)
+    }
+
+    isolated deinit {
+        if let observer = accessibilityObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
     }
 
     private func setupHierarchy(blendingMode: NSVisualEffectView.BlendingMode) {
@@ -93,7 +96,7 @@ public final class LiquidGlassSurfaceView: NSView {
         backdropView.layer?.masksToBounds = true
         addSubview(backdropView)
 
-        // 3. Optical Liquid Glass coat (minimal glaze + tint + lens sheen + inner refraction bevel + Fresnel rim)
+        // 3. Clean optical coat (minimal glaze + optional tint + single 0.5pt directional specular hairline)
         opticalOverlayView.wantsLayer = true
         opticalOverlayView.clipsToBounds = false
         opticalOverlayView.autoresizingMask = []
@@ -107,16 +110,12 @@ public final class LiquidGlassSurfaceView: NSView {
         tintLayer.cornerCurve = .continuous
         opticalOverlayLayer.addSublayer(tintLayer)
 
-        sheenLayer.startPoint = CGPoint(x: 0.5, y: 1.0) // AppKit coords: top -> bottom
-        sheenLayer.endPoint = CGPoint(x: 0.5, y: 0.0)
-        opticalOverlayLayer.addSublayer(sheenLayer)
-
-        // Single razor-crisp 0.85pt directional specular hairline (never double-bordered)
-        innerRimGradient.startPoint = CGPoint(x: 0.20, y: 1.0)
-        innerRimGradient.endPoint = CGPoint(x: 0.80, y: 0.0)
+        // Single crisp 0.5pt specular edge — avoids multi-band halo stacking
+        innerRimGradient.startPoint = CGPoint(x: 0.25, y: 1.0)
+        innerRimGradient.endPoint = CGPoint(x: 0.75, y: 0.0)
         innerRimMask.fillColor = nil
         innerRimMask.strokeColor = NSColor.white.cgColor
-        innerRimMask.lineWidth = 0.85
+        innerRimMask.lineWidth = 0.5
         innerRimGradient.mask = innerRimMask
         opticalOverlayLayer.addSublayer(innerRimGradient)
 
@@ -133,16 +132,24 @@ public final class LiquidGlassSurfaceView: NSView {
         contentView.layer?.masksToBounds = true
         addSubview(contentView)
 
+        accessibilityObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.applyPalette()
+            }
+        }
+
         applyPalette()
     }
 
     public func configure(
         cornerRadius: CGFloat,
-        glassStyle: GlassMaterialStyle,
         tintPreset: GlassTintPreset
     ) {
         currentCornerRadius = cornerRadius
-        currentGlassStyle = glassStyle
         currentTintPreset = tintPreset
         applyPalette()
         syncGeometry()
@@ -201,16 +208,15 @@ public final class LiquidGlassSurfaceView: NSView {
         opticalOverlayLayer.frame = rect
         opticalOverlayLayer.cornerRadius = clampedRadius
         tintLayer.frame = rect
-        sheenLayer.frame = rect
 
-        // Single directional specular hairline (inset 0.5pt)
+        // Single 0.5pt directional specular edge (inset 0.5pt inside outer hairline)
         innerRimGradient.frame = rect
         innerRimMask.frame = rect
         let innerRect = rect.insetBy(dx: 0.5, dy: 0.5)
         let innerR = max(0, clampedRadius - 0.5)
         innerRimMask.path = CGPath(roundedRect: innerRect, cornerWidth: innerR, cornerHeight: innerR, transform: nil)
 
-        // Crisp 0.5pt outer definition hairline
+        // Crisp 0.5pt outer definition hairline (Light mode / Increase Contrast)
         outerHairlineLayer.frame = rect
         let outerRect = rect.insetBy(dx: 0.25, dy: 0.25)
         let outerR = max(0, clampedRadius - 0.25)
@@ -246,76 +252,69 @@ public final class LiquidGlassSurfaceView: NSView {
 
     private func applyPalette() {
         let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let isClear = currentGlassStyle == .clear
+        let reduceTransparency = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        let increaseContrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
 
-        // Always-active crystalline blur: lower backdrop alpha in Clear avoids heavy milky frost
+        // Single finely calibrated always-active crystalline glass:
+        // - Dark mode uses `.hudWindow` @ 0.84 (pure smoky crystal glass).
+        // - Light mode uses `.popover` @ 0.86 so it remains luminous white glass even over dark apps
+        //   instead of turning muddy mid-gray.
         backdropView.state = .active
-        backdropView.material = .hudWindow
-        backdropView.alphaValue = isClear ? 0.82 : 0.92
+        backdropView.material = isDark ? .hudWindow : .popover
+        backdropView.alphaValue = reduceTransparency ? 0.0 : (isDark ? 0.84 : 0.86)
 
         effectiveAppearance.performAsCurrentDrawingAppearance {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
 
-            // 1. Whisper-thin optical glaze + optional user tint
+            // 1. Minimal optical glaze (or crisp solid card when Reduce Transparency is enabled)
             let baseGlaze: NSColor
-            if isDark {
-                baseGlaze = NSColor(white: 1.0, alpha: isClear ? 0.02 : 0.045)
+            if reduceTransparency {
+                baseGlaze = isDark
+                    ? NSColor(srgbRed: 0.14, green: 0.145, blue: 0.16, alpha: 0.98)
+                    : NSColor(srgbRed: 0.965, green: 0.965, blue: 0.972, alpha: 0.98)
+            } else if isDark {
+                baseGlaze = NSColor(white: 1.0, alpha: 0.02)
             } else {
-                baseGlaze = NSColor(white: 1.0, alpha: isClear ? 0.09 : 0.17)
+                baseGlaze = NSColor(white: 1.0, alpha: 0.10)
             }
             opticalOverlayLayer.backgroundColor = baseGlaze.cgColor
 
             if let tint = currentTintPreset.tintColor {
-                tintLayer.backgroundColor = tint.withAlphaComponent(isClear ? 0.09 : 0.14).cgColor
+                tintLayer.backgroundColor = tint.withAlphaComponent(reduceTransparency ? 0.14 : 0.10).cgColor
             } else {
                 tintLayer.backgroundColor = NSColor.clear.cgColor
             }
 
-            // 2. Restrained curved lens sheen (subtle top catch, no heavy chrome band over dark apps)
+            // 2. Single ultra-clean 0.5pt directional edge (zero multi-layer border stacking)
             if isDark {
-                sheenLayer.colors = [
-                    NSColor(white: 1.0, alpha: isClear ? 0.10 : 0.09).cgColor,
-                    NSColor(white: 1.0, alpha: 0.015).cgColor,
-                    NSColor(white: 1.0, alpha: 0.0).cgColor,
-                    NSColor(white: 1.0, alpha: 0.035).cgColor,
-                ]
-            } else {
-                sheenLayer.colors = [
-                    NSColor(white: 1.0, alpha: isClear ? 0.22 : 0.24).cgColor,
-                    NSColor(white: 1.0, alpha: 0.03).cgColor,
-                    NSColor(white: 1.0, alpha: 0.0).cgColor,
-                    NSColor(white: 1.0, alpha: 0.05).cgColor,
-                ]
-            }
-            sheenLayer.locations = [0.0, 0.28, 0.76, 1.0]
-
-            // 3. Single restrained 0.85pt directional specular hairline
-            if isDark {
+                let topAlpha: CGFloat = increaseContrast ? 0.42 : 0.24
                 innerRimGradient.colors = [
-                    NSColor(white: 1.0, alpha: isClear ? 0.34 : 0.28).cgColor,
-                    NSColor(white: 1.0, alpha: 0.08).cgColor,
-                    NSColor(white: 1.0, alpha: isClear ? 0.20 : 0.16).cgColor,
+                    NSColor(white: 1.0, alpha: topAlpha).cgColor,
+                    NSColor(white: 1.0, alpha: increaseContrast ? 0.18 : 0.07).cgColor,
+                    NSColor(white: 1.0, alpha: increaseContrast ? 0.26 : 0.14).cgColor,
                 ]
-                outerHairlineLayer.strokeColor = NSColor(white: 0.0, alpha: 0.38).cgColor
+                outerHairlineLayer.strokeColor = increaseContrast
+                    ? NSColor(white: 0.0, alpha: 0.55).cgColor
+                    : NSColor.clear.cgColor
             } else {
                 innerRimGradient.colors = [
-                    NSColor(white: 1.0, alpha: 0.68).cgColor,
-                    NSColor(white: 1.0, alpha: 0.16).cgColor,
-                    NSColor(white: 1.0, alpha: 0.40).cgColor,
+                    NSColor(white: 1.0, alpha: reduceTransparency ? 0.35 : 0.52).cgColor,
+                    NSColor(white: 1.0, alpha: 0.14).cgColor,
+                    NSColor(white: 1.0, alpha: reduceTransparency ? 0.20 : 0.30).cgColor,
                 ]
-                outerHairlineLayer.strokeColor = NSColor(white: 0.0, alpha: 0.11).cgColor
+                outerHairlineLayer.strokeColor = NSColor(white: 0.0, alpha: increaseContrast ? 0.26 : 0.09).cgColor
             }
             innerRimGradient.locations = [0.0, 0.50, 1.0]
 
-            // 5. Dual-stage physical elevation shadow (never clipped, never muddies glass interior)
+            // 3. Dual-stage physical elevation shadow (strictly outside capsule via evenOdd cutout)
             ambientShadowLayer.shadowColor = NSColor.black.cgColor
-            ambientShadowLayer.shadowOpacity = isDark ? 0.46 : 0.16
-            ambientShadowLayer.shadowRadius = isDark ? 18.0 : 15.0
+            ambientShadowLayer.shadowOpacity = isDark ? 0.46 : 0.15
+            ambientShadowLayer.shadowRadius = isDark ? 18.0 : 14.0
             ambientShadowLayer.shadowOffset = CGSize(width: 0, height: -6)
 
             contactShadowLayer.shadowColor = NSColor.black.cgColor
-            contactShadowLayer.shadowOpacity = isDark ? 0.28 : 0.09
+            contactShadowLayer.shadowOpacity = isDark ? 0.26 : 0.08
             contactShadowLayer.shadowRadius = 3.5
             contactShadowLayer.shadowOffset = CGSize(width: 0, height: -1.5)
 

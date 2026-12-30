@@ -38,7 +38,6 @@ public final class StatusBadgeController {
         glassView.autoresizingMask = []
         glassView.configure(
             cornerRadius: 16,
-            glassStyle: appearance.glassStyle,
             tintPreset: appearance.tintPreset
         )
         hostView.addSubview(glassView)
@@ -56,6 +55,7 @@ public final class StatusBadgeController {
 
     public func show(message: String, near caretRect: CGRect, duration: TimeInterval = 0.95) {
         dismissWorkItem?.cancel()
+        panel.appearance = appearance.colorScheme.nsAppearance
 
         labelField.stringValue = message
         labelField.sizeToFit()
@@ -79,7 +79,6 @@ public final class StatusBadgeController {
         glassView.frame = CGRect(x: margin, y: margin, width: size.width, height: size.height)
         glassView.configure(
             cornerRadius: height / 2.0,
-            glassStyle: appearance.glassStyle,
             tintPreset: appearance.tintPreset
         )
         labelField.frame = CGRect(

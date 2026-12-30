@@ -62,6 +62,8 @@ public final class CandidatePanelController {
             return
         }
 
+        panel.appearance = appearance.colorScheme.nsAppearance
+
         let panelSize = contentView.update(
             snapshot: snapshot,
             appearance: appearance,

@@ -16,27 +16,30 @@ public enum CandidateLayoutMode: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// Native macOS 26 `NSGlassEffectView.Style` selector.
-public enum GlassMaterialStyle: String, Codable, CaseIterable, Sendable {
-    case regular
-    case clear
+/// Color appearance polarity for the floating candidate panel & status badge.
+public enum PanelColorScheme: String, Codable, CaseIterable, Sendable {
+    case system
+    case light
+    case dark
 
     public var displayName: String {
         switch self {
-        case .regular: return "标准液态玻璃 (Regular)"
-        case .clear: return "高透液态玻璃 (Clear)"
+        case .system: return "跟随系统"
+        case .light: return "浅色玻璃"
+        case .dark: return "深色玻璃"
         }
     }
 
-    public var nsGlassStyle: NSGlassEffectView.Style {
+    public var nsAppearance: NSAppearance? {
         switch self {
-        case .regular: return .regular
-        case .clear: return .clear
+        case .system: return nil
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
         }
     }
 }
 
-/// Subtle optical tint preset applied to `NSGlassEffectView.tintColor`.
+/// Subtle optical tint preset applied to `LiquidGlassSurfaceView`.
 public enum GlassTintPreset: String, Codable, CaseIterable, Sendable {
     case adaptive
     case graphite
@@ -89,7 +92,7 @@ public enum HighlightPillStyle: String, Codable, CaseIterable, Sendable {
 /// User-facing visual & behavioral preferences for `RimeLiquid`, persisted as clean JSON.
 public struct LiquidAppearance: Codable, Equatable, Sendable {
     public var layoutMode: CandidateLayoutMode
-    public var glassStyle: GlassMaterialStyle
+    public var colorScheme: PanelColorScheme
     public var tintPreset: GlassTintPreset
     public var highlightStyle: HighlightPillStyle
     public var fontSize: CGFloat
@@ -100,7 +103,7 @@ public struct LiquidAppearance: Codable, Equatable, Sendable {
 
     public init(
         layoutMode: CandidateLayoutMode = .horizontalCapsule,
-        glassStyle: GlassMaterialStyle = .regular,
+        colorScheme: PanelColorScheme = .system,
         tintPreset: GlassTintPreset = .adaptive,
         highlightStyle: HighlightPillStyle = .frostedLens,
         fontSize: CGFloat = 15.5,
@@ -110,7 +113,7 @@ public struct LiquidAppearance: Codable, Equatable, Sendable {
         animateHighlight: Bool = true
     ) {
         self.layoutMode = layoutMode
-        self.glassStyle = glassStyle
+        self.colorScheme = colorScheme
         self.tintPreset = tintPreset
         self.highlightStyle = highlightStyle
         self.fontSize = min(max(fontSize, 12), 24)
@@ -118,6 +121,21 @@ public struct LiquidAppearance: Codable, Equatable, Sendable {
         self.showInlinePreedit = showInlinePreedit
         self.showPagingIndicators = showPagingIndicators
         self.animateHighlight = animateHighlight
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.layoutMode = try c.decodeIfPresent(CandidateLayoutMode.self, forKey: .layoutMode) ?? .horizontalCapsule
+        self.colorScheme = try c.decodeIfPresent(PanelColorScheme.self, forKey: .colorScheme) ?? .system
+        self.tintPreset = try c.decodeIfPresent(GlassTintPreset.self, forKey: .tintPreset) ?? .adaptive
+        self.highlightStyle = try c.decodeIfPresent(HighlightPillStyle.self, forKey: .highlightStyle) ?? .frostedLens
+        let rawFont = try c.decodeIfPresent(CGFloat.self, forKey: .fontSize) ?? 15.5
+        self.fontSize = min(max(rawFont, 12), 24)
+        let rawSpacing = try c.decodeIfPresent(CGFloat.self, forKey: .candidateSpacing) ?? 4.0
+        self.candidateSpacing = min(max(rawSpacing, 0), 14)
+        self.showInlinePreedit = try c.decodeIfPresent(Bool.self, forKey: .showInlinePreedit) ?? true
+        self.showPagingIndicators = try c.decodeIfPresent(Bool.self, forKey: .showPagingIndicators) ?? true
+        self.animateHighlight = try c.decodeIfPresent(Bool.self, forKey: .animateHighlight) ?? true
     }
 
     public static let `default` = LiquidAppearance()

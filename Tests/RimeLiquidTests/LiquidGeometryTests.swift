@@ -119,7 +119,7 @@ struct LiquidGeometryTests {
     func alwaysActiveGlassSurfaceInvariant() {
         let surface = LiquidGlassSurfaceView(blendingMode: .behindWindow)
         surface.frame = CGRect(x: 0, y: 0, width: 300, height: 44)
-        surface.configure(cornerRadius: 22, glassStyle: .clear, tintPreset: .adaptive)
+        surface.configure(cornerRadius: 22, tintPreset: .adaptive)
         surface.layoutSubtreeIfNeeded()
 
         let effectViews = surface.subviews.compactMap { $0 as? NSVisualEffectView }
@@ -127,6 +127,6 @@ struct LiquidGeometryTests {
         #expect(effectViews.first?.state == .active)
         #expect(effectViews.first?.blendingMode == .behindWindow)
         #expect(effectViews.first?.frame == surface.bounds)
-        #expect((effectViews.first?.alphaValue ?? 1.0) < 0.85)
+        #expect((effectViews.first?.alphaValue ?? 1.0) <= 0.88)
     }
 }

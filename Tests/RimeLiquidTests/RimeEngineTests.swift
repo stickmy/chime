@@ -38,10 +38,9 @@ struct RimeEngineTests {
         #expect(session.snapshot().isComposing == false)
     }
 
-    @Test("LiquidAppearance encodes and decodes cleanly")
+    @Test("LiquidAppearance encodes, decodes, and ignores legacy glassStyle keys cleanly")
     func appearanceRoundTrip() throws {
         var custom = LiquidAppearance.default
-        custom.glassStyle = .clear
         custom.tintPreset = .ocean
         custom.highlightStyle = .warmAmber
         custom.layoutMode = .verticalCard
@@ -51,5 +50,23 @@ struct RimeEngineTests {
         let data = try JSONEncoder().encode(custom)
         let decoded = try JSONDecoder().decode(LiquidAppearance.self, from: data)
         #expect(decoded == custom)
+
+        // Legacy appearance.json with removed glassStyle field still decodes cleanly
+        let legacyJSON = """
+        {
+          "animateHighlight": true,
+          "candidateSpacing": 4,
+          "fontSize": 15.5,
+          "glassStyle": "clear",
+          "highlightStyle": "systemAccent",
+          "layoutMode": "horizontalCapsule",
+          "showInlinePreedit": true,
+          "showPagingIndicators": true,
+          "tintPreset": "adaptive"
+        }
+        """
+        let legacyDecoded = try JSONDecoder().decode(LiquidAppearance.self, from: Data(legacyJSON.utf8))
+        #expect(legacyDecoded.highlightStyle == .systemAccent)
+        #expect(legacyDecoded.layoutMode == .horizontalCapsule)
     }
 }

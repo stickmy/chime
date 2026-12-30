@@ -117,7 +117,8 @@ struct LiveCandidatePanelRepresentable: NSViewRepresentable {
     func updateNSView(_ nsView: CandidatePanelView, context: Context) {
         context.coordinator.onSelect = onSelect
         context.coordinator.onPageChange = onPageChange
-        nsView.appearance = NSAppearance(named: isDarkBackdrop ? .darkAqua : .aqua)
+        nsView.appearance = appearance.colorScheme.nsAppearance
+            ?? NSAppearance(named: isDarkBackdrop ? .darkAqua : .aqua)
         _ = nsView.update(snapshot: snapshot, appearance: appearance, animated: true)
     }
 
@@ -302,15 +303,15 @@ struct LiquidPreviewRootView: View {
 
     private var inspectorPane: some View {
         Form {
-            Section("布局与材质") {
+            Section("布局与外观") {
                 Picker("候选栏形态", selection: $model.appearance.layoutMode) {
                     ForEach(CandidateLayoutMode.allCases, id: \.self) { mode in
                         Text(mode.displayName).tag(mode)
                     }
                 }
-                Picker("玻璃材质", selection: $model.appearance.glassStyle) {
-                    ForEach(GlassMaterialStyle.allCases, id: \.self) { style in
-                        Text(style.displayName).tag(style)
+                Picker("外观模式", selection: $model.appearance.colorScheme) {
+                    ForEach(PanelColorScheme.allCases, id: \.self) { scheme in
+                        Text(scheme.displayName).tag(scheme)
                     }
                 }
                 Picker("玻璃色温", selection: $model.appearance.tintPreset) {
