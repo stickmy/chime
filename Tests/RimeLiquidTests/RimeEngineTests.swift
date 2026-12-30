@@ -108,4 +108,48 @@ struct RimeEngineTests {
         #expect(PanelColorScheme.dark.resolvedNSAppearance()?.name == .darkAqua)
         #expect(PanelColorScheme.system.resolvedNSAppearance() != nil)
     }
+
+    @Test("Detects conflicting userdb POSIX fcntl LOCK held by another process")
+    func detectsConflictingUserDBLockHolder() throws {
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("chime-lock-test-\(UUID().uuidString)", isDirectory: true)
+        let dbDir = tmp.appendingPathComponent("rime_ice.userdb", isDirectory: true)
+        let lockFile = dbDir.appendingPathComponent("LOCK")
+        try FileManager.default.createDirectory(at: dbDir, withIntermediateDirectories: true)
+        try Data().write(to: lockFile)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        // Unlocked file -> nil
+        #expect(RimeRuntime.detectConflictingUserDBLockHolder(in: tmp) == nil)
+
+        // Spawn a short-lived Python child holding an exclusive POSIX fcntl lock (matching LevelDB)
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        proc.arguments = [
+            "-c",
+            """
+            import fcntl, sys, time
+            f = open(sys.argv[1], 'r+')
+            fcntl.lockf(f, fcntl.LOCK_EX)
+            print('LOCKED', flush=True)
+            time.sleep(5)
+            """,
+            lockFile.path,
+        ]
+        let pipe = Pipe()
+        proc.standardOutput = pipe
+        try proc.run()
+        defer {
+            if proc.isRunning { proc.terminate() }
+            proc.waitUntilExit()
+        }
+
+        // Wait until child confirms lock acquisition
+        let readyData = pipe.fileHandleForReading.readData(ofLength: 6)
+        #expect(String(data: readyData, encoding: .utf8) == "LOCKED")
+
+        let holder = RimeRuntime.detectConflictingUserDBLockHolder(in: tmp)
+        #expect(holder != nil)
+        #expect(!(holder?.isEmpty ?? true))
+    }
 }

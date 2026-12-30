@@ -5,6 +5,7 @@ import PackageDescription
 let packageDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 let librimeInclude = "\(packageDir)/Vendor/librime/include"
 let librimeLib = "\(packageDir)/Vendor/librime/lib"
+let sparkleDir = "\(packageDir)/Vendor/Sparkle"
 
 let package = Package(
     name: "RimeLiquid",
@@ -51,10 +52,18 @@ let package = Package(
         .executableTarget(
             name: "RimeLiquidIME",
             dependencies: ["RimeEngine", "LiquidUI"],
+            swiftSettings: [
+                .unsafeFlags(["-F\(sparkleDir)"]),
+            ],
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("InputMethodKit"),
                 .linkedFramework("Carbon"),
+                .unsafeFlags([
+                    "-F\(sparkleDir)",
+                    "-framework", "Sparkle",
+                    "-Xlinker", "-rpath", "-Xlinker", sparkleDir,
+                ]),
             ]
         ),
         .executableTarget(

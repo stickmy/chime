@@ -46,15 +46,22 @@ jobs:
           path: Vendor/librime
           key: librime-1.19.0-macos-universal
 
+      - name: Cache Sparkle
+        uses: actions/cache@v4
+        with:
+          path: Vendor/Sparkle
+          key: sparkle-2.11.2-macos-universal
+
       - name: Cache rime-ice dictionaries
         uses: actions/cache@v4
         with:
           path: Vendor/rime-ice
           key: rime-ice-main-v1
 
-      - name: Fetch librime & bundled rime-ice dictionaries
+      - name: Fetch librime, Sparkle & bundled rime-ice dictionaries
         run: |
           ./scripts/fetch-librime.sh
+          ./scripts/fetch-sparkle.sh
           ./scripts/fetch-rime-data.sh
 
       - name: Run test suite
@@ -119,20 +126,40 @@ jobs:
           echo "app_identity=${APP_ID}" >> "$GITHUB_OUTPUT"
           echo "installer_identity=${INSTALLER_ID}" >> "$GITHUB_OUTPUT"
 
-      - name: Build, Sign & Notarize Universal DMG
+      - name: Build, Sign & Notarize Universal DMG & PKG
         env:
           APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
           ARGS=(
             --version "${{ steps.meta.outputs.version }}"
-            --build-number "${{ steps.meta.outputs.build_number }}"
+            --build-number "${{ steps.meta.outputs.version }}"
             --universal
             --sign-identity "${{ steps.signing.outputs.app_identity }}"
           )
           if [[ -n "${{ steps.signing.outputs.installer_identity }}" ]]; then
             ARGS+=(--installer-identity "${{ steps.signing.outputs.installer_identity }}")
+          fi
+
+          if [[ -n "$SPARKLE_PRIVATE_KEY" ]]; then
+            SPARKLE_PUB_KEY="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | swift -e '
+              import CryptoKit
+              import Foundation
+              let input = String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+              guard let raw = Data(base64Encoded: input), raw.count == 32 else {
+                fputs("Invalid SPARKLE_PRIVATE_KEY: expected base64-encoded 32-byte Ed25519 seed\n", stderr)
+                exit(1)
+              }
+              let priv = try Curve25519.Signing.PrivateKey(rawRepresentation: raw)
+              print(priv.publicKey.rawRepresentation.base64EncodedString())
+            ')"
+            echo "Derived Sparkle SUPublicEDKey: ${SPARKLE_PUB_KEY}"
+            ARGS+=(--sparkle-public-key "$SPARKLE_PUB_KEY")
+          else
+            echo "::warning::SPARKLE_PRIVATE_KEY is not set; building without Sparkle EdDSA public key / appcast.xml."
           fi
 
           SKIP_NOTARY="${{ inputs.skip_notarization || false }}"
@@ -154,19 +181,36 @@ jobs:
 
           ./scripts/package-dmg.sh "${ARGS[@]}"
 
+          if [[ -n "$SPARKLE_PRIVATE_KEY" ]]; then
+            VERSION="${{ steps.meta.outputs.version }}"
+            TAG="${{ steps.meta.outputs.tag }}"
+            ./scripts/generate-appcast.sh \
+              --version "$VERSION" \
+              --build-version "$VERSION" \
+              --pkg "dist/Chime-${VERSION}.pkg" \
+              --download-url "https://github.com/${{ github.repository }}/releases/download/${TAG}/Chime-${VERSION}.pkg" \
+              --release-notes-url "https://github.com/${{ github.repository }}/releases/tag/${TAG}" \
+              --previous-appcast "https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml" \
+              --output "dist/appcast.xml"
+          fi
+
       - name: Cleanup temporary keychain & credentials
         if: always()
         run: |
           security delete-keychain "${RUNNER_TEMP}/chime-signing.keychain-db" 2>/dev/null || true
           rm -f "${RUNNER_TEMP}/AuthKey.p8" "${RUNNER_TEMP}/mac-cert.p12" "${RUNNER_TEMP}/mac-installer-cert.p12"
 
-      - name: Upload DMG artifact
+      - name: Upload Release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Chime-${{ steps.meta.outputs.version }}-macOS
           path: |
             dist/Chime-${{ steps.meta.outputs.version }}.dmg
             dist/Chime-${{ steps.meta.outputs.version }}.dmg.sha256
+            dist/Chime-${{ steps.meta.outputs.version }}.pkg
+            dist/Chime-${{ steps.meta.outputs.version }}.pkg.sha256
+            dist/appcast.xml
+          if-no-files-found: warn
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -175,6 +219,10 @@ jobs:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: Chime ${{ steps.meta.outputs.version }} (清韵)
           generate_release_notes: true
+          fail_on_unmatched_files: false
           files: |
             dist/Chime-${{ steps.meta.outputs.version }}.dmg
             dist/Chime-${{ steps.meta.outputs.version }}.dmg.sha256
+            dist/Chime-${{ steps.meta.outputs.version }}.pkg
+            dist/Chime-${{ steps.meta.outputs.version }}.pkg.sha256
+            dist/appcast.xml

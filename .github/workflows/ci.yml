@@ -19,8 +19,16 @@ jobs:
           path: Vendor/librime
           key: librime-1.19.0-macos-universal
 
-      - name: Fetch librime
-        run: ./scripts/fetch-librime.sh
+      - name: Cache Sparkle
+        uses: actions/cache@v4
+        with:
+          path: Vendor/Sparkle
+          key: sparkle-2.11.2-macos-universal
+
+      - name: Fetch librime & Sparkle
+        run: |
+          ./scripts/fetch-librime.sh
+          ./scripts/fetch-sparkle.sh
 
       - name: Lint property lists
         run: |

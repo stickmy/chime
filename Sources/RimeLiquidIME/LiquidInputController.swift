@@ -31,6 +31,16 @@ final class IMECoordinator {
             }
         }
 
+        DistributedNotificationCenter.default().addObserver(
+            forName: LiquidAppearanceSync.checkForUpdatesNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            MainActor.assumeIsolated {
+                UpdateController.shared.checkForUpdates()
+            }
+        }
+
         // LSBackgroundOnly IME processes can miss dynamic NSApp.effectiveAppearance updates;
         // explicitly track macOS system Light <-> Dark transitions so text & glass polarity always match.
         DistributedNotificationCenter.default().addObserver(
@@ -52,6 +62,10 @@ final class IMECoordinator {
                 IMECoordinator.shared.handleRimeNotification(notification)
             }
         }
+    }
+
+    func startUpdater() {
+        UpdateController.shared.startIfConfigured()
     }
 
     func reloadAppearance() {
@@ -88,7 +102,11 @@ final class IMECoordinator {
         case .deploySucceeded:
             statusBadge.show(message: "部署完成", near: lastKnownCaretRect, duration: 1.0)
         case .deployFailed:
-            statusBadge.show(message: "部署失败", near: lastKnownCaretRect, duration: 1.6)
+            if let holder = RimeRuntime.shared.conflictingUserDBLockHolder() {
+                statusBadge.show(message: "词库被\(holder)占用", near: lastKnownCaretRect, duration: 2.4)
+            } else {
+                statusBadge.show(message: "部署失败", near: lastKnownCaretRect, duration: 1.6)
+            }
         case .schemaChanged(_, let name):
             if !name.isEmpty {
                 statusBadge.show(message: name, near: lastKnownCaretRect, duration: 1.0)
@@ -441,6 +459,10 @@ final class LiquidInputController: IMKInputController, CandidatePanelInteraction
         appearanceItem.target = self
         menu.addItem(appearanceItem)
 
+        let updateItem = NSMenuItem(title: "检查更新…", action: #selector(menuCheckForUpdates(_:)), keyEquivalent: "")
+        updateItem.target = self
+        menu.addItem(updateItem)
+
         menu.addItem(.separator())
 
         let customPhraseItem = NSMenuItem(title: "编辑自定义短语…", action: #selector(menuEditCustomPhrase(_:)), keyEquivalent: "")
@@ -492,6 +514,10 @@ final class LiquidInputController: IMKInputController, CandidatePanelInteraction
             try? template.write(to: fileURL, atomically: true, encoding: .utf8)
         }
         NSWorkspace.shared.open(fileURL)
+    }
+
+    @objc private func menuCheckForUpdates(_ sender: Any?) {
+        UpdateController.shared.checkForUpdates(sender)
     }
 
     @objc private func menuOpenAppearance(_ sender: Any?) {

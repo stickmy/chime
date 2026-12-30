@@ -35,8 +35,17 @@
 | `APPLE_API_KEY_P8_BASE64` | 是 | App Store Connect API Key `.p8` 文件的 Base64 |
 | `APPLE_API_KEY_ID` | 是 | API Key ID（10 位字母数字） |
 | `APPLE_API_ISSUER` | 是 | API Issuer ID（UUID） |
+| `SPARKLE_PRIVATE_KEY` | 推荐（开启应用内自动更新） | Sparkle 2 EdDSA 私钥（运行 `./scripts/generate-sparkle-keys.sh` 一键生成并复制到剪贴板） |
 
-CI 会自动从导入的钥匙串里识别 `Developer ID Application` 和 `Developer ID Installer` 签名身份，无需额外配置身份全名。
+CI 会自动从导入的钥匙串里识别 `Developer ID Application` 和 `Developer ID Installer` 签名身份；当配置了 `SPARKLE_PRIVATE_KEY` 时，CI 会自动推导出对应的 `SUPublicEDKey` 写入 `Chime.app/Contents/Info.plist`，并对 `Chime-<version>.pkg` 进行 EdDSA 签名生成 `appcast.xml` 上传至 GitHub Release（`SUFeedURL` 固定指向 `releases/latest/download/appcast.xml`，无需额外配置 GitHub Pages）。
+
+### 生成 Sparkle EdDSA 密钥（一次性）
+
+```bash
+./scripts/generate-sparkle-keys.sh
+```
+
+脚本会在本机钥匙串生成 `chime` 专用 Ed25519 密钥对，打印可公开提交的 `SUPublicEDKey`，并将私钥直接复制到剪贴板（不打印到终端），粘贴到 GitHub Secret `SPARKLE_PRIVATE_KEY` 即可。
 
 ---
 

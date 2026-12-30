@@ -3,5 +3,6 @@
 dist/
 Vendor/librime/
 Vendor/rime-ice/
+Vendor/Sparkle/
 *.xcodeproj
 .DS_Store

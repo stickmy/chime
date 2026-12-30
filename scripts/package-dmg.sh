@@ -3,10 +3,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="0.1.0"
-BUILD_NUMBER="1"
+BUILD_NUMBER=""
 UNIVERSAL=true
 SIGN_IDENTITY="-"
 INSTALLER_IDENTITY=""
+SPARKLE_PUBLIC_KEY=""
+SPARKLE_FEED_URL=""
 NOTARIZE=false
 
 while [[ $# -gt 0 ]]; do
@@ -17,23 +19,33 @@ while [[ $# -gt 0 ]]; do
     --universal) UNIVERSAL=true; shift ;;
     --sign-identity) SIGN_IDENTITY="$2"; shift 2 ;;
     --installer-identity) INSTALLER_IDENTITY="$2"; shift 2 ;;
+    --sparkle-public-key) SPARKLE_PUBLIC_KEY="$2"; shift 2 ;;
+    --feed-url) SPARKLE_FEED_URL="$2"; shift 2 ;;
     --notarize) NOTARIZE=true; shift ;;
     *)
-      echo "Usage: $0 [--version <semver>] [--build-number <n>] [--universal|--no-universal] [--sign-identity <AppID>] [--installer-identity <InstallerID>] [--notarize]" >&2
+      echo "Usage: $0 [--version <semver>] [--build-number <ver>] [--universal|--no-universal] [--sign-identity <AppID>] [--installer-identity <InstallerID>] [--sparkle-public-key <base64>] [--feed-url <url>] [--notarize]" >&2
       exit 1
       ;;
   esac
 done
 
+EFFECTIVE_BUILD="${BUILD_NUMBER:-$VERSION}"
+
 BUILD_ARGS=(
   --release
   --app-name Chime
   --version "$VERSION"
-  --build-number "$BUILD_NUMBER"
+  --build-number "$EFFECTIVE_BUILD"
   --sign-identity "$SIGN_IDENTITY"
 )
 if [[ "$UNIVERSAL" == true ]]; then
   BUILD_ARGS+=(--universal)
+fi
+if [[ -n "$SPARKLE_PUBLIC_KEY" ]]; then
+  BUILD_ARGS+=(--sparkle-public-key "$SPARKLE_PUBLIC_KEY")
+fi
+if [[ -n "$SPARKLE_FEED_URL" ]]; then
+  BUILD_ARGS+=(--feed-url "$SPARKLE_FEED_URL")
 fi
 
 "$ROOT/scripts/build-app.sh" "${BUILD_ARGS[@]}"
@@ -134,12 +146,36 @@ if [[ "$NOTARIZE" == true ]]; then
     exit 1
   fi
 
-  echo "==> Stapling notarization ticket to DMG..."
+  echo "==> Stapling notarization ticket to DMG and standalone PKG..."
   xcrun stapler staple "$FINAL_DMG"
   xcrun stapler validate "$FINAL_DMG"
   spctl -a -t open --context context:primary-signature -v "$FINAL_DMG"
+
+  # Standalone .pkg is byte-identical to Chime.pkg inside the notarized DMG, so its CDHash is
+  # already notarized; staple it directly (with fallback submission if Apple hasn't indexed it).
+  if ! xcrun stapler staple "$FINAL_PKG"; then
+    echo "==> Submitting standalone PKG for direct Apple Notarization..."
+    if [[ -n "${APPLE_NOTARY_KEY_PATH:-}" && -n "${APPLE_NOTARY_KEY_ID:-}" && -n "${APPLE_NOTARY_ISSUER_ID:-}" ]]; then
+      xcrun notarytool submit "$FINAL_PKG" \
+        --key "$APPLE_NOTARY_KEY_PATH" \
+        --key-id "$APPLE_NOTARY_KEY_ID" \
+        --issuer "$APPLE_NOTARY_ISSUER_ID" \
+        --wait
+    else
+      xcrun notarytool submit "$FINAL_PKG" \
+        --apple-id "$APPLE_NOTARY_APPLE_ID" \
+        --password "$APPLE_NOTARY_PASSWORD" \
+        --team-id "$APPLE_TEAM_ID" \
+        --wait
+    fi
+    xcrun stapler staple "$FINAL_PKG"
+  fi
+  xcrun stapler validate "$FINAL_PKG"
+  spctl -a -vv -t install "$FINAL_PKG"
 fi
 
 (cd "$ROOT/dist" && shasum -a 256 "$(basename "$FINAL_DMG")" > "${FINAL_DMG}.sha256")
+(cd "$ROOT/dist" && shasum -a 256 "$(basename "$FINAL_PKG")" > "${FINAL_PKG}.sha256")
 echo "==> Packaged DMG: $FINAL_DMG ($(du -sh "$FINAL_DMG" | awk '{print $1}'))"
-cat "${FINAL_DMG}.sha256"
+echo "==> Packaged PKG: $FINAL_PKG ($(du -sh "$FINAL_PKG" | awk '{print $1}'))"
+cat "${FINAL_DMG}.sha256" "${FINAL_PKG}.sha256"

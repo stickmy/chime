@@ -548,6 +548,21 @@ struct LiquidPreviewRootView: View {
                     Toggle("翻页箭头指示", isOn: $model.appearance.showPagingIndicators)
                     Toggle("弹性高亮滑块动画", isOn: $model.appearance.animateHighlight)
                 }
+
+                Section("软件更新") {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("清韵 (Chime)")
+                            Text("版本 \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0")")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("检查更新…") {
+                            LiquidAppearanceSync.requestUpdateCheck()
+                        }
+                    }
+                }
             }
             .formStyle(.grouped)
             .contentMargins(.top, 12, for: .scrollContent)
@@ -600,6 +615,10 @@ private final class PreviewAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }
+
+    @objc func checkForUpdates(_ sender: Any?) {
+        LiquidAppearanceSync.requestUpdateCheck()
+    }
 }
 
 @MainActor
@@ -609,6 +628,13 @@ private func buildMainMenu() -> NSMenu {
     // App menu (Cmd+Q / Cmd+H)
     let appMenuItem = NSMenuItem()
     let appMenu = NSMenu(title: "清韵")
+    let checkUpdateItem = appMenu.addItem(
+        withTitle: "检查更新…",
+        action: #selector(PreviewAppDelegate.checkForUpdates(_:)),
+        keyEquivalent: ""
+    )
+    checkUpdateItem.target = NSApp.delegate
+    appMenu.addItem(.separator())
     appMenu.addItem(
         withTitle: "隐藏清韵",
         action: #selector(NSApplication.hide(_:)),

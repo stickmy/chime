@@ -1,4 +1,5 @@
 import CLibrime
+import Darwin
 import Foundation
 
 /// Configuration for bootstrapping the process-wide `librime` runtime.
@@ -41,10 +42,12 @@ public struct RimeRuntimeConfig: Sendable {
         let logDir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
             .appendingPathComponent("rime-liquid-logs", isDirectory: true)
 
+        let distributionVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
         return RimeRuntimeConfig(
             sharedDataDir: sharedDir,
             userDataDir: userDir,
-            logDir: logDir
+            logDir: logDir,
+            distributionVersion: distributionVersion
         )
     }
 }
@@ -168,6 +171,60 @@ public final class RimeRuntime: @unchecked Sendable {
             rimeApi.pointee.initialize?(&traits)
         }
         _ = rimeApi.pointee.start_maintenance?(True)
+    }
+
+    /// Inspects `*.userdb/LOCK` files under `userDataDir` for an active POSIX `fcntl` lock held by another process
+    /// (for example, a co-resident Squirrel instance sharing `~/Library/Rime`).
+    /// Returns a human-readable process name when another process holds the lock, or `nil` if uncontested.
+    public func conflictingUserDBLockHolder(in directory: URL? = nil) -> String? {
+        let dir = directory ?? userDataDirectoryURL
+        return Self.detectConflictingUserDBLockHolder(in: dir)
+    }
+
+    public static func detectConflictingUserDBLockHolder(in directory: URL) -> String? {
+        let fm = FileManager.default
+        guard let entries = try? fm.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return nil
+        }
+
+        let currentPID = getpid()
+        for entry in entries where entry.pathExtension == "userdb" {
+            let lockURL = entry.appendingPathComponent("LOCK")
+            guard fm.fileExists(atPath: lockURL.path) else { continue }
+            let fd = open(lockURL.path, O_RDONLY)
+            guard fd >= 0 else { continue }
+            defer { close(fd) }
+
+            var lockInfo = flock()
+            lockInfo.l_type = Int16(F_WRLCK)
+            lockInfo.l_whence = Int16(SEEK_SET)
+            lockInfo.l_start = 0
+            lockInfo.l_len = 0
+
+            if fcntl(fd, F_GETLK, &lockInfo) == 0,
+               lockInfo.l_type != Int16(F_UNLCK),
+               lockInfo.l_pid > 0,
+               lockInfo.l_pid != currentPID {
+                var buffer = [CChar](repeating: 0, count: 256)
+                let len = proc_name(lockInfo.l_pid, &buffer, UInt32(buffer.count))
+                let rawName: String
+                if len > 0 {
+                    let bytes = buffer.prefix(Int(len)).prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+                    rawName = String(decoding: bytes, as: UTF8.self)
+                } else {
+                    rawName = "其他 Rime 进程"
+                }
+                if rawName.caseInsensitiveCompare("Squirrel") == .orderedSame {
+                    return "鼠须管"
+                }
+                return rawName.isEmpty ? "其他 Rime 进程" : rawName
+            }
+        }
+        return nil
     }
 
     /// Trigger Rime user dictionary sync (`sync_user_data`).

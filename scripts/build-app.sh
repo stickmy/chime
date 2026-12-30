@@ -9,6 +9,8 @@ VERSION=""
 BUILD_NUMBER=""
 SIGN_IDENTITY="-"
 BUNDLE_RIME_DATA=true
+SPARKLE_PUBLIC_KEY=""
+SPARKLE_FEED_URL=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -19,9 +21,11 @@ while [[ $# -gt 0 ]]; do
     --version) VERSION="$2"; shift 2 ;;
     --build-number) BUILD_NUMBER="$2"; shift 2 ;;
     --sign-identity) SIGN_IDENTITY="$2"; shift 2 ;;
+    --sparkle-public-key) SPARKLE_PUBLIC_KEY="$2"; shift 2 ;;
+    --feed-url) SPARKLE_FEED_URL="$2"; shift 2 ;;
     --skip-rime-data) BUNDLE_RIME_DATA=false; shift ;;
     *)
-      echo "Usage: $0 [--debug|-d|--release|-r] [--universal] [--app-name <Name>] [--version <semver>] [--build-number <n>] [--sign-identity <identity>] [--skip-rime-data]" >&2
+      echo "Usage: $0 [--debug|-d|--release|-r] [--universal] [--app-name <Name>] [--version <semver>] [--build-number <ver>] [--sign-identity <identity>] [--sparkle-public-key <base64>] [--feed-url <url>] [--skip-rime-data]" >&2
       exit 1
       ;;
   esac
@@ -29,6 +33,10 @@ done
 
 if [[ ! -f "$ROOT/Vendor/librime/lib/librime.1.dylib" ]]; then
   "$ROOT/scripts/fetch-librime.sh"
+fi
+
+if [[ ! -d "$ROOT/Vendor/Sparkle/Sparkle.framework/Versions/Current" ]]; then
+  "$ROOT/scripts/fetch-sparkle.sh"
 fi
 
 if [[ "$BUNDLE_RIME_DATA" == true && ! -f "$ROOT/Vendor/rime-ice/default.yaml" ]]; then
@@ -76,34 +84,52 @@ fi
 cp "$ROOT/Resources/Preferences-Info.plist" "$PREFS_APP/Contents/Info.plist"
 cp "$BIN_DIR/LiquidPreview" "$PREFS_APP/Contents/MacOS/LiquidPreview"
 
-# Stamp version metadata when provided (used by tag-triggered release CI)
+# Stamp version & Sparkle metadata when provided (used by tag-triggered release CI)
 if [[ -n "$VERSION" ]]; then
+  EFFECTIVE_BUILD="${BUILD_NUMBER:-$VERSION}"
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP_DIR/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$PREFS_APP/Contents/Info.plist"
-fi
-if [[ -n "$BUILD_NUMBER" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $EFFECTIVE_BUILD" "$APP_DIR/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $EFFECTIVE_BUILD" "$PREFS_APP/Contents/Info.plist"
+elif [[ -n "$BUILD_NUMBER" ]]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP_DIR/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PREFS_APP/Contents/Info.plist"
 fi
 
-# Bundle librime and plugins inside Contents/Frameworks (dereference symlink so bundle is portable)
+if [[ -n "$SPARKLE_PUBLIC_KEY" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :SUPublicEDKey $SPARKLE_PUBLIC_KEY" "$APP_DIR/Contents/Info.plist"
+fi
+if [[ -n "$SPARKLE_FEED_URL" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :SUFeedURL $SPARKLE_FEED_URL" "$APP_DIR/Contents/Info.plist"
+fi
+
+# Bundle librime, plugins, and Sparkle.framework inside Contents/Frameworks
 cp -L "$ROOT/Vendor/librime/lib/librime.1.dylib" "$APP_DIR/Contents/Frameworks/librime.1.dylib"
 if [[ -d "$ROOT/Vendor/librime/lib/rime-plugins" ]]; then
   cp -L "$ROOT/Vendor/librime/lib/rime-plugins/"*.dylib "$APP_DIR/Contents/Frameworks/rime-plugins/"
 fi
+cp -a "$ROOT/Vendor/Sparkle/Sparkle.framework" "$APP_DIR/Contents/Frameworks/Sparkle.framework"
 
-# Strip local development rpath and wire helper app to parent bundle's Frameworks
+# Strip local development rpaths and wire helper app to parent bundle's Frameworks
 DEV_RPATH="$ROOT/Vendor/librime/lib"
+DEV_SPARKLE_RPATH="$ROOT/Vendor/Sparkle"
 install_name_tool -delete_rpath "$DEV_RPATH" "$APP_DIR/Contents/MacOS/RimeLiquidIME" 2>/dev/null || true
+install_name_tool -delete_rpath "$DEV_SPARKLE_RPATH" "$APP_DIR/Contents/MacOS/RimeLiquidIME" 2>/dev/null || true
 install_name_tool -delete_rpath "$DEV_RPATH" "$PREFS_APP/Contents/MacOS/LiquidPreview" 2>/dev/null || true
 install_name_tool -add_rpath "@executable_path/../../../../Frameworks" "$PREFS_APP/Contents/MacOS/LiquidPreview" 2>/dev/null || true
 
-# Code signing (inside-out: plugins -> librime -> Preferences helper -> main IME app)
+# Code signing (inside-out: plugins -> librime -> Sparkle nested components -> Preferences helper -> main IME app)
+SPARKLE_FW="$APP_DIR/Contents/Frameworks/Sparkle.framework"
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
   echo "==> Ad-hoc signing ${APP_NAME}.app..."
   for dylib in "$APP_DIR/Contents/Frameworks/rime-plugins/"*.dylib "$APP_DIR/Contents/Frameworks/librime.1.dylib"; do
     codesign --force --sign - "$dylib"
   done
+  codesign --force --sign - "$SPARKLE_FW/Versions/B/XPCServices/Installer.xpc"
+  codesign --force --sign - "$SPARKLE_FW/Versions/B/XPCServices/Downloader.xpc"
+  codesign --force --sign - "$SPARKLE_FW/Versions/B/Autoupdate"
+  codesign --force --sign - "$SPARKLE_FW/Versions/B/Updater.app"
+  codesign --force --sign - "$SPARKLE_FW"
   codesign --force --sign - "$PREFS_APP"
   codesign --force --sign - "$APP_DIR"
 else
@@ -112,6 +138,12 @@ else
   for dylib in "$APP_DIR/Contents/Frameworks/rime-plugins/"*.dylib "$APP_DIR/Contents/Frameworks/librime.1.dylib"; do
     codesign --force --timestamp --sign "$SIGN_IDENTITY" "$dylib"
   done
+  # Sparkle 2 requires inside-out Hardened Runtime signing of every nested XPC/helper executable
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$SPARKLE_FW/Versions/B/XPCServices/Installer.xpc"
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$SPARKLE_FW/Versions/B/XPCServices/Downloader.xpc"
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$SPARKLE_FW/Versions/B/Autoupdate"
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$SPARKLE_FW/Versions/B/Updater.app"
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$SPARKLE_FW"
   codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$SIGN_IDENTITY" "$PREFS_APP"
   codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$SIGN_IDENTITY" "$APP_DIR"
 fi

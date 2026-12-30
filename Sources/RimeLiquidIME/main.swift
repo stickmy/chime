@@ -25,7 +25,8 @@ private func runApplication() {
     }
 
     if args.contains("--version") {
-        print("Chime (清韵) 0.1.0 (librime \(RimeRuntime.shared.librimeVersion))")
+        let ver = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        print("Chime (清韵) \(ver) (librime \(RimeRuntime.shared.librimeVersion))")
         exit(0)
     }
 
@@ -43,6 +44,7 @@ private func runApplication() {
 
     IMECoordinator.shared.server = server
     IMECoordinator.shared.startRime()
+    IMECoordinator.shared.startUpdater()
     app.run()
 }
 

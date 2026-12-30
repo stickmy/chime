@@ -190,14 +190,23 @@ public struct LiquidAppearance: Codable, Equatable, Sendable {
     }
 }
 
-/// Distributed notification posted when `LiquidPreview` saves updated appearance settings,
-/// so the live IME process hot-reloads immediately without restart.
+/// Distributed notifications bridging `LiquidPreview` (Preferences helper) and the live IME process.
 public enum LiquidAppearanceSync {
     public static let didChangeNotification = Notification.Name("com.shiki.rime-liquid.appearanceDidChange")
+    public static let checkForUpdatesNotification = Notification.Name("com.shiki.rime-liquid.checkForUpdates")
 
     public static func notifyChanged() {
         DistributedNotificationCenter.default().postNotificationName(
             didChangeNotification,
+            object: nil,
+            userInfo: nil,
+            deliverImmediately: true
+        )
+    }
+
+    public static func requestUpdateCheck() {
+        DistributedNotificationCenter.default().postNotificationName(
+            checkForUpdatesNotification,
             object: nil,
             userInfo: nil,
             deliverImmediately: true
