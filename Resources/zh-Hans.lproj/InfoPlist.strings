@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDisplayName</key>
-    <string>Rime Liquid</string>
+    <string>清韵</string>
     <key>CFBundleName</key>
-    <string>Rime Liquid</string>
+    <string>清韵</string>
     <key>com.shiki.inputmethod.RimeLiquid</key>
-    <string>Rime Liquid</string>
+    <string>清韵</string>
     <key>com.shiki.inputmethod.RimeLiquid.Hans</key>
-    <string>Rime Liquid</string>
+    <string>清韵</string>
 </dict>
 </plist>

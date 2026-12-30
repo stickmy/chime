@@ -14,7 +14,7 @@ public struct RimeRuntimeConfig: Sendable {
         sharedDataDir: URL,
         userDataDir: URL,
         logDir: URL,
-        distributionName: String = "Rime Liquid",
+        distributionName: String = "清韵",
         distributionCodeName: String = "RimeLiquid",
         distributionVersion: String = "0.1.0"
     ) {

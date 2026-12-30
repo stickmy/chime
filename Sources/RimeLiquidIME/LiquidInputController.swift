@@ -412,7 +412,7 @@ final class LiquidInputController: IMKInputController, CandidatePanelInteraction
     }
 
     private func buildInputMenu() -> NSMenu {
-        let menu = NSMenu(title: "Rime Liquid")
+        let menu = NSMenu(title: "清韵")
 
         let deployItem = NSMenuItem(title: "重新部署", action: #selector(menuDeploy(_:)), keyEquivalent: "`")
         deployItem.keyEquivalentModifierMask = [.control, .option]

@@ -21,16 +21,16 @@ final class PreviewModel: ObservableObject {
 
     let samplePages: [[Candidate]] = [
         [
-            Candidate(index: 0, label: "1", text: "液态玻璃"),
-            Candidate(index: 1, label: "2", text: "灵动", comment: "líng dòng"),
-            Candidate(index: 2, label: "3", text: "优雅"),
-            Candidate(index: 3, label: "4", text: "克制"),
-            Candidate(index: 4, label: "5", text: "丝滑"),
+            Candidate(index: 0, label: "1", text: "清韵"),
+            Candidate(index: 1, label: "2", text: "晴云", comment: "qíng yún"),
+            Candidate(index: 2, label: "3", text: "轻匀"),
+            Candidate(index: 3, label: "4", text: "清润"),
+            Candidate(index: 4, label: "5", text: "庆云"),
         ],
         [
             Candidate(index: 0, label: "1", text: "中州韵"),
             Candidate(index: 1, label: "2", text: "雾凇拼音"),
-            Candidate(index: 2, label: "3", text: "质感"),
+            Candidate(index: 2, label: "3", text: "克制"),
             Candidate(index: 3, label: "4", text: "通透"),
             Candidate(index: 4, label: "5", text: "极简"),
         ],
@@ -45,7 +45,7 @@ final class PreviewModel: ObservableObject {
             highlightedIndex: min(selectedIndex, candidates.count - 1),
             candidates: candidates
         )
-        let preedit = Preedit(text: "ye tai bo li", caretCharacterOffset: 12, selectionRange: 0..<12)
+        let preedit = Preedit(text: "qing yun", caretCharacterOffset: 8, selectionRange: 0..<8)
         return CompositionSnapshot(preedit: preedit, commitPreview: candidates[page.highlightedIndex].text, page: page)
     }
 
@@ -165,9 +165,9 @@ struct LiquidPreviewRootView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     if model.appearance.showInlinePreedit {
                         HStack(spacing: 4) {
-                            Text("在 macOS 26 上体验")
+                            Text("在 macOS 上体验")
                                 .foregroundStyle(stagePrimaryText)
-                            Text("ye tai bo li")
+                            Text("qing yun")
                                 .underline()
                                 .foregroundStyle(stagePrimaryText)
                         }
@@ -338,7 +338,7 @@ struct LiquidPreviewRootView: View {
             }
 
             Section("交互细节") {
-                Toggle("行内预编辑 (Inline Preedit)", isOn: $model.appearance.showInlinePreedit)
+                Toggle("行内预编辑", isOn: $model.appearance.showInlinePreedit)
                 Toggle("翻页箭头指示", isOn: $model.appearance.showPagingIndicators)
                 Toggle("弹性高亮滑块动画", isOn: $model.appearance.animateHighlight)
             }
@@ -379,9 +379,9 @@ private func buildMainMenu() -> NSMenu {
 
     // App menu (Cmd+Q / Cmd+H)
     let appMenuItem = NSMenuItem()
-    let appMenu = NSMenu(title: "Rime Liquid")
+    let appMenu = NSMenu(title: "清韵")
     appMenu.addItem(
-        withTitle: "隐藏 Rime Liquid",
+        withTitle: "隐藏清韵",
         action: #selector(NSApplication.hide(_:)),
         keyEquivalent: "h"
     )
@@ -398,7 +398,7 @@ private func buildMainMenu() -> NSMenu {
     )
     appMenu.addItem(.separator())
     appMenu.addItem(
-        withTitle: "退出 Rime Liquid 外观设置",
+        withTitle: "退出清韵外观设置",
         action: #selector(NSApplication.terminate(_:)),
         keyEquivalent: "q"
     )
@@ -438,7 +438,7 @@ private func launchPreview() {
         backing: .buffered,
         defer: false
     )
-    window.title = "Rime Liquid · 外观预览与设置"
+    window.title = "清韵 · 外观设置"
     window.center()
     window.contentView = NSHostingView(rootView: LiquidPreviewRootView())
     window.makeKeyAndOrderFront(nil)
