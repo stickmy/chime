@@ -1,14 +1,15 @@
 # Rime Liquid
 
-面向 **macOS 26+** 原生打造的 **Liquid Glass** 风格 Rime 输入法客户端（纯 Swift + `NSGlassEffectView` + `librime 1.19`）。
+面向 **macOS 26+** 原生打造的 **Liquid Glass** 风格 Rime 输入法客户端（纯 Swift 6 + 常亮液态玻璃引擎 + `librime 1.19`）。
 
 ## 设计理念
 
-- **真原生 Liquid Glass**：直接基于 macOS 26+ `NSGlassEffectView` 构建，严格把内容承载在 `glassView.contentView` 内，支持 `.regular` / `.clear` 材质、自适应着色预设，并在 macOS 27+ 开启 `effectIsInteractive` 折射交互。
+- **常亮液态玻璃引擎（`LiquidGlassSurfaceView`）**：针对非激活态 `.nonactivatingPanel` 专门打造，以常亮实时背景采样（`NSVisualEffectView(state: .active)`）为光学基底，叠加同心方向性高光折射边、曲面镜面光泽与不污染玻璃内部的奇偶挖空双层悬浮投影，在任何前景应用之上都始终通透立体、绝不因失焦降级为灰白哑光板。
 - **同心胶囊几何（Concentric Geometry）**：严格保持 `R_outer = R_inner + inset` 的同心圆角关系，内置 `CASpringAnimation` 可打断弹簧高亮胶囊，高速盲打无延迟、切换顺滑自然。
 - **零侵入复用 `~/Library/Rime`**：直接衔接本机已有的雾凇拼音（`rime_ice`）、Lua 插件、八股文语言模型与用户词库，不重复造 Rime 内核轮子。
 - **macOS 26+ `InputMethodKit` 细节打磨**：
   - 候选面板常驻窗口级并仅切换 `alphaValue` 与 `ignoresMouseEvents`，规避 macOS 26+ 反复 `orderOut` 触发的 CoreSpotlight 抖动；
+  - 无边框 `NSPanel` 自带 `24pt` 透明外扩画布，完整保留悬浮投影不被窗口边缘裁切；
   - 空闲态回车与控制键守护（不触发多余 `setMarkedText("")`）；
   - 退化光标矩形（Electron / Terminal / Spotlight）安全回退；
   - 透明通道单色模板菜单栏图标，杜绝 macOS 26+ 切换 HUD 的白底色块。
@@ -19,7 +20,7 @@
 Sources/
 ├── CLibrime/          # librime C API 轻量 shim 与 modulemap
 ├── RimeEngine/        # RimeRuntime / RimeSession RAII 封装与 macOS -> X11 键位映射
-├── LiquidUI/          # LiquidAppearance、LiquidGeometry、NSGlassEffectView 候选面板与状态胶囊
+├── LiquidUI/          # LiquidGlassSurfaceView、LiquidAppearance、LiquidGeometry、候选面板与状态胶囊
 ├── RimeLiquidIME/     # InputMethodKit 主入口、LiquidInputController、TIS 注册器
 └── LiquidPreview/     # 独立交互预览 & 外观调校工坊（实时热重载 IME 配置）
 ```
@@ -28,7 +29,7 @@ Sources/
 
 ### 1. 直接打开 Liquid Glass 交互预览工坊
 
-无需安装系统输入法即可实时预览真机 `NSGlassEffectView` 折射质感、横/竖排布局、弹簧高亮动画与多背景对比，并实时保存至 `~/.config/rime-liquid/appearance.json`：
+无需安装系统输入法即可实时预览玻璃质感、横/竖排布局、弹簧高亮动画与多背景对比，并实时保存至 `~/.config/rime-liquid/appearance.json`：
 
 ```bash
 ./scripts/preview.sh

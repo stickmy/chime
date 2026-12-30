@@ -10,11 +10,12 @@ public protocol CandidatePanelInteractionDelegate: AnyObject {
     func candidatePanelDidRequestPageChange(backward: Bool)
 }
 
-/// Core Liquid Glass candidate renderer built directly on macOS 26+ `NSGlassEffectView`.
+/// Core Liquid Glass candidate renderer built on `LiquidGlassSurfaceView`.
 ///
 /// Architecture highlights:
-/// - Outer `NSGlassEffectView` supplies genuine macOS Liquid Glass refraction, adaptive tinting,
-///   and optical specular rim lighting; all content lives strictly inside `glassView.contentView`.
+/// - Outer `LiquidGlassSurfaceView` supplies always-active backdrop blur, directional specular
+///   rim lighting, and an even-odd un-muddied elevation shadow that never degrades in a
+///   non-activating IME `NSPanel`.
 /// - Highlight pill is a dedicated `CALayer` with continuous corner curvature animated via an
 ///   interruptible `CASpringAnimation` so rapid typing stays zero-lag yet physically fluid.
 /// - Text, tabular index digits, comments, and paging chevrons render cleanly on top via a
@@ -23,7 +24,7 @@ public protocol CandidatePanelInteractionDelegate: AnyObject {
 public final class CandidatePanelView: NSView {
     public weak var interactionDelegate: CandidatePanelInteractionDelegate?
 
-    private let glassView = NSGlassEffectView()
+    private let glassView: LiquidGlassSurfaceView
     private let stageView = NSView()
     private let hoverPillLayer = CALayer()
     private let highlightPillLayer = CALayer()
@@ -40,35 +41,42 @@ public final class CandidatePanelView: NSView {
         case none, prev, next
     }
 
-    public override init(frame frameRect: NSRect) {
+    public init(
+        frame frameRect: NSRect = .zero,
+        blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
+    ) {
+        self.glassView = LiquidGlassSurfaceView(blendingMode: blendingMode)
         super.init(frame: frameRect)
         setupHierarchy()
     }
 
     public required init?(coder: NSCoder) {
+        self.glassView = LiquidGlassSurfaceView(blendingMode: .behindWindow)
         super.init(coder: coder)
         setupHierarchy()
     }
 
     private func setupHierarchy() {
         wantsLayer = true
+        clipsToBounds = false
+        layer?.masksToBounds = false
         layer?.backgroundColor = NSColor.clear.cgColor
 
         // Never use autoresizingMask here: frames are owned deterministically by update() & layout(),
         // avoiding double-delta AppKit autoresizing distortion when NSPanel or SwiftUI resizes the view.
         glassView.translatesAutoresizingMaskIntoConstraints = true
         glassView.autoresizingMask = []
-        glassView.style = liquidAppearance.glassStyle.nsGlassStyle
-        glassView.tintColor = liquidAppearance.tintPreset.tintColor
-        if #available(macOS 27.0, *) {
-            glassView.effectIsInteractive = true
-        }
+        glassView.configure(
+            cornerRadius: 18,
+            glassStyle: liquidAppearance.glassStyle,
+            tintPreset: liquidAppearance.tintPreset
+        )
         addSubview(glassView)
 
         stageView.wantsLayer = true
         stageView.layer?.backgroundColor = NSColor.clear.cgColor
         stageView.autoresizingMask = []
-        glassView.contentView = stageView
+        glassView.contentView.addSubview(stageView)
 
         hoverPillLayer.cornerCurve = .continuous
         hoverPillLayer.opacity = 0
@@ -147,9 +155,6 @@ public final class CandidatePanelView: NSView {
         self.snapshot = snapshot
         self.liquidAppearance = appearance
 
-        glassView.style = liquidAppearance.glassStyle.nsGlassStyle
-        glassView.tintColor = liquidAppearance.tintPreset.tintColor
-
         let (layout, fonts) = computeLayout(for: snapshot, appearance: appearance)
         self.currentLayout = layout
 
@@ -160,7 +165,11 @@ public final class CandidatePanelView: NSView {
         // Size views synchronously so zero-latency rendering happens on the very same frame
         let newBounds = CGRect(origin: .zero, size: layout.panelSize)
         glassView.frame = newBounds
-        glassView.cornerRadius = layout.outerCornerRadius
+        glassView.configure(
+            cornerRadius: layout.outerCornerRadius,
+            glassStyle: liquidAppearance.glassStyle,
+            tintPreset: liquidAppearance.tintPreset
+        )
         stageView.frame = newBounds
         foregroundView.frame = newBounds
 

@@ -113,4 +113,19 @@ struct LiquidGeometryTests {
         view.layoutSubtreeIfNeeded()
         #expect(view.subviews.first?.frame == CGRect(origin: .zero, size: hSize2))
     }
+
+    @Test("LiquidGlassSurfaceView enforces always-active state for non-activating IME panels")
+    @MainActor
+    func alwaysActiveGlassSurfaceInvariant() {
+        let surface = LiquidGlassSurfaceView(blendingMode: .behindWindow)
+        surface.frame = CGRect(x: 0, y: 0, width: 300, height: 44)
+        surface.configure(cornerRadius: 22, glassStyle: .regular, tintPreset: .adaptive)
+        surface.layoutSubtreeIfNeeded()
+
+        let effectViews = surface.subviews.compactMap { $0 as? NSVisualEffectView }
+        #expect(effectViews.count == 1)
+        #expect(effectViews.first?.state == .active)
+        #expect(effectViews.first?.blendingMode == .behindWindow)
+        #expect(effectViews.first?.frame == surface.bounds)
+    }
 }

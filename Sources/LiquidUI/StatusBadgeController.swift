@@ -5,7 +5,8 @@ import AppKit
 @MainActor
 public final class StatusBadgeController {
     private let panel: NSPanel
-    private let glassView = NSGlassEffectView()
+    private let hostView = NSView()
+    private let glassView = LiquidGlassSurfaceView(blendingMode: .behindWindow)
     private let labelField = NSTextField(labelWithString: "")
     private var dismissWorkItem: DispatchWorkItem?
     private var hasOrderedFront = false
@@ -16,7 +17,7 @@ public final class StatusBadgeController {
         self.appearance = appearance
 
         let p = NSPanel(
-            contentRect: NSRect(x: -10000, y: -10000, width: 44, height: 32),
+            contentRect: NSRect(x: -10000, y: -10000, width: 92, height: 80),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -30,29 +31,31 @@ public final class StatusBadgeController {
         p.ignoresMouseEvents = true
         p.alphaValue = 0
 
-        glassView.style = appearance.glassStyle.nsGlassStyle
-        glassView.tintColor = appearance.tintPreset.tintColor
+        hostView.wantsLayer = true
+        hostView.clipsToBounds = false
+        hostView.layer?.backgroundColor = NSColor.clear.cgColor
 
-        let container = NSView()
-        container.wantsLayer = true
-        glassView.contentView = container
+        glassView.autoresizingMask = []
+        glassView.configure(
+            cornerRadius: 16,
+            glassStyle: appearance.glassStyle,
+            tintPreset: appearance.tintPreset
+        )
+        hostView.addSubview(glassView)
 
         labelField.alignment = .center
         labelField.font = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
         labelField.textColor = .labelColor
         labelField.isBordered = false
         labelField.drawsBackground = false
-        container.addSubview(labelField)
+        glassView.contentView.addSubview(labelField)
 
-        p.contentView = glassView
+        p.contentView = hostView
         self.panel = p
     }
 
     public func show(message: String, near caretRect: CGRect, duration: TimeInterval = 0.95) {
         dismissWorkItem?.cancel()
-
-        glassView.style = appearance.glassStyle.nsGlassStyle
-        glassView.tintColor = appearance.tintPreset.tintColor
 
         labelField.stringValue = message
         labelField.sizeToFit()
@@ -66,12 +69,19 @@ public final class StatusBadgeController {
             ?? NSScreen.main
             ?? NSScreen.screens.first
         let visibleFrame = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let frame = LiquidGeometry.placePanel(size: size, caretRect: caretRect, visibleFrame: visibleFrame, gap: 6)
+        let capsuleFrame = LiquidGeometry.placePanel(size: size, caretRect: caretRect, visibleFrame: visibleFrame, gap: 6)
 
-        panel.setFrame(frame, display: true)
-        glassView.frame = CGRect(origin: .zero, size: size)
-        glassView.cornerRadius = height / 2.0
-        glassView.contentView?.frame = CGRect(origin: .zero, size: size)
+        let margin = LiquidGlassSurfaceView.shadowMargin
+        let windowFrame = capsuleFrame.insetBy(dx: -margin, dy: -margin)
+
+        panel.setFrame(windowFrame, display: true)
+        hostView.frame = CGRect(origin: .zero, size: windowFrame.size)
+        glassView.frame = CGRect(x: margin, y: margin, width: size.width, height: size.height)
+        glassView.configure(
+            cornerRadius: height / 2.0,
+            glassStyle: appearance.glassStyle,
+            tintPreset: appearance.tintPreset
+        )
         labelField.frame = CGRect(
             x: floor((width - labelField.frame.width) / 2),
             y: floor((height - labelField.frame.height) / 2),

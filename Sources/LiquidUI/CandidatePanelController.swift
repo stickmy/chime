@@ -10,7 +10,8 @@ import RimeEngine
 @MainActor
 public final class CandidatePanelController {
     private let panel: NSPanel
-    private let contentView = CandidatePanelView()
+    private let hostView = NSView()
+    private let contentView = CandidatePanelView(blendingMode: .behindWindow)
     private var hasOrderedFront = false
     private var isVisible = false
 
@@ -26,14 +27,15 @@ public final class CandidatePanelController {
 
         let styleMask: NSWindow.StyleMask = [.borderless, .nonactivatingPanel]
         let p = NSPanel(
-            contentRect: NSRect(x: -10000, y: -10000, width: 200, height: 42),
+            contentRect: NSRect(x: -10000, y: -10000, width: 248, height: 90),
             styleMask: styleMask,
             backing: .buffered,
             defer: false
         )
         p.isOpaque = false
         p.backgroundColor = .clear
-        // NSGlassEffectView renders its own native macOS 26 optical shadow & rim highlight
+        // LiquidGlassSurfaceView renders its own even-odd punched-out floating shadow inside the
+        // transparent shadowMargin canvas, avoiding ugly rectangular window-level shadow artifacts.
         p.hasShadow = false
         p.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.popUpMenuWindow)) + 1)
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .transient]
@@ -41,7 +43,13 @@ public final class CandidatePanelController {
         p.isReleasedWhenClosed = false
         p.alphaValue = 0
         p.ignoresMouseEvents = true
-        p.contentView = contentView
+
+        hostView.wantsLayer = true
+        hostView.clipsToBounds = false
+        hostView.layer?.backgroundColor = NSColor.clear.cgColor
+        contentView.autoresizingMask = []
+        hostView.addSubview(contentView)
+        p.contentView = hostView
 
         self.panel = p
     }
@@ -61,13 +69,18 @@ public final class CandidatePanelController {
 
         let screen = screenContaining(rect: caretRect) ?? NSScreen.main ?? NSScreen.screens.first
         let visibleFrame = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let targetFrame = LiquidGeometry.placePanel(
+        let capsuleFrame = LiquidGeometry.placePanel(
             size: panelSize,
             caretRect: caretRect,
             visibleFrame: visibleFrame
         )
 
-        panel.setFrame(targetFrame, display: true)
+        let margin = LiquidGlassSurfaceView.shadowMargin
+        let windowFrame = capsuleFrame.insetBy(dx: -margin, dy: -margin)
+
+        panel.setFrame(windowFrame, display: true)
+        hostView.frame = CGRect(origin: .zero, size: windowFrame.size)
+        contentView.frame = CGRect(x: margin, y: margin, width: panelSize.width, height: panelSize.height)
         panel.ignoresMouseEvents = false
 
         if !hasOrderedFront {
