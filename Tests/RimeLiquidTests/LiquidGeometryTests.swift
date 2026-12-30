@@ -129,4 +129,63 @@ struct LiquidGeometryTests {
         #expect(effectViews.first?.frame == surface.bounds)
         #expect((effectViews.first?.alphaValue ?? 1.0) <= 0.88)
     }
+
+    @Test("CandidatePanelView accepts first-mouse clicks in non-activating panels and routes paging chevron hits")
+    @MainActor
+    func nonActivatingFirstMouseAndPagingClicks() throws {
+        @MainActor
+        final class SpyDelegate: CandidatePanelInteractionDelegate {
+            var selectedIndices: [Int] = []
+            var pageRequests: [Bool] = []
+            func candidatePanelDidSelect(index: Int) { selectedIndices.append(index) }
+            func candidatePanelDidHover(index: Int) {}
+            func candidatePanelDidRequestPageChange(backward: Bool) { pageRequests.append(backward) }
+        }
+
+        let candidates = [
+            Candidate(index: 0, label: "1", text: "是"),
+            Candidate(index: 1, label: "2", text: "时"),
+            Candidate(index: 2, label: "3", text: "使"),
+            Candidate(index: 3, label: "4", text: "式"),
+            Candidate(index: 4, label: "5", text: "说"),
+        ]
+        let page0 = CandidatePage(pageNumber: 0, pageSize: 5, isLastPage: false, highlightedIndex: 0, candidates: candidates)
+        let snapshot0 = CompositionSnapshot(preedit: nil, commitPreview: "是", page: page0)
+
+        let host = NSView(frame: CGRect(x: 0, y: 0, width: 500, height: 120))
+        let view = CandidatePanelView(frame: .zero)
+        let spy = SpyDelegate()
+        view.interactionDelegate = spy
+        host.addSubview(view)
+
+        let size = view.update(snapshot: snapshot0, appearance: .default, animated: false)
+        view.frame = CGRect(x: 24, y: 24, width: size.width, height: size.height)
+        view.layoutSubtreeIfNeeded()
+
+        #expect(view.acceptsFirstMouse(for: nil) == true)
+
+        let layout = try #require(view.debugCurrentLayout)
+        let nextRect = try #require(layout.nextPageRect)
+        let prevRect = try #require(layout.prevPageRect)
+
+        // hitTest in host coordinates must resolve directly to CandidatePanelView (not swallowed by foreground subview)
+        let nextInHost = CGPoint(x: view.frame.minX + nextRect.midX, y: view.frame.minY + nextRect.midY)
+        #expect(host.hitTest(nextInHost) === view)
+
+        // On page 0: prev is disabled (no-op), next triggers forward paging
+        view.handleClick(at: CGPoint(x: prevRect.midX, y: prevRect.midY))
+        #expect(spy.pageRequests.isEmpty)
+        view.handleClick(at: CGPoint(x: nextRect.midX, y: nextRect.midY))
+        #expect(spy.pageRequests == [false])
+
+        // Clicking candidate #3 selects index 2
+        view.handleClick(at: CGPoint(x: layout.items[2].frame.midX, y: layout.items[2].frame.midY))
+        #expect(spy.selectedIndices == [2])
+
+        // On page 1: prev triggers backward paging
+        let page1 = CandidatePage(pageNumber: 1, pageSize: 5, isLastPage: true, highlightedIndex: 0, candidates: candidates)
+        _ = view.update(snapshot: CompositionSnapshot(preedit: nil, commitPreview: "是", page: page1), appearance: .default, animated: false)
+        view.handleClick(at: CGPoint(x: prevRect.midX, y: prevRect.midY))
+        #expect(spy.pageRequests == [false, true])
+    }
 }

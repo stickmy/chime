@@ -66,7 +66,12 @@ public final class RimeSession: @unchecked Sendable {
         guard ensureAlive() else {
             return KeyProcessResult(handled: false, committedText: nil, snapshot: .empty, status: nil)
         }
-        let handled = api.pointee.change_page?(sessionId, backward ? True : False) == True
+        var handled = api.pointee.change_page?(sessionId, backward ? True : False) == True
+        if !handled {
+            // Fallback to standard X11 Page_Up / Page_Down keysyms if a schema routes paging via key_binder
+            let fallbackKeysym: Int32 = backward ? 0xff55 : 0xff56
+            handled = api.pointee.process_key?(sessionId, fallbackKeysym, 0) == True
+        }
         return KeyProcessResult(handled: handled, committedText: nil, snapshot: snapshot(), status: status())
     }
 

@@ -41,6 +41,8 @@ public final class CandidatePanelController {
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .transient]
         p.hidesOnDeactivate = false
         p.worksWhenModal = true
+        p.becomesKeyOnlyIfNeeded = true
+        p.acceptsMouseMovedEvents = true
         p.isReleasedWhenClosed = false
         p.alphaValue = 0
         p.ignoresMouseEvents = true

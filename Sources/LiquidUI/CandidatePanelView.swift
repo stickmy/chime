@@ -340,6 +340,15 @@ public final class CandidatePanelView: NSView {
 
     // MARK: - Mouse & Scroll Interaction
 
+    public override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    public override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = convert(point, from: superview)
+        return bounds.contains(local) ? self : nil
+    }
+
     public override func mouseMoved(with event: NSEvent) {
         guard let layout = currentLayout else { return }
         let pt = convert(event.locationInWindow, from: nil)
@@ -389,8 +398,12 @@ public final class CandidatePanelView: NSView {
     }
 
     public override func mouseDown(with event: NSEvent) {
-        guard let layout = currentLayout else { return }
         let pt = convert(event.locationInWindow, from: nil)
+        handleClick(at: pt)
+    }
+
+    internal func handleClick(at pt: CGPoint) {
+        guard let layout = currentLayout else { return }
 
         if let prev = layout.prevPageRect, prev.contains(pt), snapshot.page?.hasPreviousPage == true {
             interactionDelegate?.candidatePanelDidRequestPageChange(backward: true)
@@ -403,6 +416,10 @@ public final class CandidatePanelView: NSView {
         if let hit = layout.items.first(where: { $0.frame.contains(pt) }) {
             interactionDelegate?.candidatePanelDidSelect(index: hit.index)
         }
+    }
+
+    internal var debugCurrentLayout: LiquidGeometry.PanelLayout? {
+        currentLayout
     }
 
     public override func scrollWheel(with event: NSEvent) {
