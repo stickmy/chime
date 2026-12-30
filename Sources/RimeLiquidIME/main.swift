@@ -25,7 +25,7 @@ private func runApplication() {
     }
 
     if args.contains("--version") {
-        print("RimeLiquid 0.1.0 (librime \(RimeRuntime.shared.librimeVersion))")
+        print("Chime (清韵) 0.1.0 (librime \(RimeRuntime.shared.librimeVersion))")
         exit(0)
     }
 

@@ -29,4 +29,4 @@ rm -rf "$DEST_APP"
 echo "==> Refreshing macOS input menu services..."
 killall TextInputMenuAgent TextInputSwitcher 2>/dev/null || true
 
-echo "==> Rime Liquid cleanly uninstalled."
+echo "==> Chime (清韵) cleanly uninstalled."

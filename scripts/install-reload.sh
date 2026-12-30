@@ -27,7 +27,7 @@ echo "==> Registering & enabling Text Input Source..."
 if "$DEST_APP/Contents/MacOS/RimeLiquidIME" --install; then
   echo "==> Launching RimeLiquidIME..."
   open -g "$DEST_APP"
-  echo "==> Rime Liquid installed & running! Switch to 'Rime Liquid' from your input source menu."
+  echo "==> Chime (清韵) installed & running! Switch to '清韵' / 'Chime' from your input source menu."
 else
-  echo "!! Registration returned non-zero. On first install, open System Settings -> Keyboard -> Input Sources -> Edit -> Add 'Rime Liquid' (or log out and back in)." >&2
+  echo "!! Registration returned non-zero. On first install, open System Settings -> Keyboard -> Input Sources -> Edit -> Add '清韵' / 'Chime' (or log out and back in)." >&2
 fi
