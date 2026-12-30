@@ -1,0 +1,446 @@
+import AppKit
+import InputMethodKit
+import LiquidUI
+import RimeEngine
+
+/// Process-wide coordinator owning the shared Liquid Glass panels, appearance config, and Rime runtime.
+@MainActor
+final class IMECoordinator {
+    static let shared = IMECoordinator()
+
+    var appearance: LiquidAppearance
+    var server: IMKServer?
+    let candidatePanel: CandidatePanelController
+    let statusBadge: StatusBadgeController
+    weak var activeController: LiquidInputController?
+    private var lastKnownCaretRect: CGRect = CGRect(x: 400, y: 400, width: 2, height: 20)
+
+    private init() {
+        let loaded = LiquidAppearance.load()
+        self.appearance = loaded
+        self.candidatePanel = CandidatePanelController(appearance: loaded)
+        self.statusBadge = StatusBadgeController(appearance: loaded)
+
+        DistributedNotificationCenter.default().addObserver(
+            forName: LiquidAppearanceSync.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.reloadAppearance()
+            }
+        }
+    }
+
+    func startRime() {
+        let sharedDir = Bundle.main.resourceURL?.appendingPathComponent("RimeShared", isDirectory: true)
+        let config = RimeRuntimeConfig.standard(bundleSharedDataDir: sharedDir)
+        RimeRuntime.shared.start(config: config) { notification in
+            Task { @MainActor in
+                IMECoordinator.shared.handleRimeNotification(notification)
+            }
+        }
+    }
+
+    func reloadAppearance() {
+        let updated = LiquidAppearance.load()
+        appearance = updated
+        candidatePanel.appearance = updated
+        statusBadge.appearance = updated
+    }
+
+    func rememberCaretRect(_ rect: CGRect) {
+        if rect.origin.x.isFinite && rect.origin.y.isFinite && (rect.origin.x != 0 || rect.origin.y != 0) {
+            lastKnownCaretRect = rect
+        }
+    }
+
+    func fallbackCaretRect() -> CGRect {
+        let mouse = NSEvent.mouseLocation
+        if mouse.x.isFinite && mouse.y.isFinite {
+            return CGRect(x: mouse.x, y: mouse.y - 24, width: 2, height: 20)
+        }
+        return lastKnownCaretRect
+    }
+
+    func handleRimeNotification(_ notification: RimeNotification) {
+        switch notification {
+        case .deployStarted:
+            statusBadge.show(message: "正在部署…", near: lastKnownCaretRect, duration: 1.5)
+        case .deploySucceeded:
+            statusBadge.show(message: "部署完成", near: lastKnownCaretRect, duration: 1.0)
+        case .deployFailed:
+            statusBadge.show(message: "部署失败", near: lastKnownCaretRect, duration: 1.6)
+        case .schemaChanged(_, let name):
+            if !name.isEmpty {
+                statusBadge.show(message: name, near: lastKnownCaretRect, duration: 1.0)
+            }
+        case .optionChanged(let option, let enabled):
+            if option == "ascii_mode" {
+                statusBadge.show(message: enabled ? "A" : "中", near: lastKnownCaretRect, duration: 0.85)
+            }
+        case .other:
+            break
+        }
+    }
+}
+
+/// Core macOS `InputMethodKit` controller bridging host apps, `RimeEngine`, and `LiquidUI`.
+@MainActor
+@objc(RimeLiquidInputController)
+final class LiquidInputController: IMKInputController, CandidatePanelInteractionDelegate {
+    private var session: RimeSession?
+    private weak var currentClient: AnyObject?
+    private var hasMarkedText = false
+    private var lastAsciiMode: Bool?
+
+    // Tracks a clean Shift tap (down -> up with no intervening non-modifier key)
+    private var pendingShiftTapKeyCode: UInt16?
+    private var lastModifierFlags: NSEvent.ModifierFlags = []
+
+    nonisolated override init!(server: IMKServer!, delegate: Any!, client inputClient: Any!) {
+        super.init(server: server, delegate: delegate, client: inputClient)
+        nonisolated(unsafe) let clientRef = inputClient
+        MainActor.assumeIsolated {
+            self.currentClient = clientRef as AnyObject?
+            self.session = RimeRuntime.shared.createSession()
+            self.lastAsciiMode = self.session?.isAsciiMode
+        }
+    }
+
+    // MARK: - Lifecycle
+
+    nonisolated override func activateServer(_ sender: Any!) {
+        super.activateServer(sender)
+        nonisolated(unsafe) let controller = self
+        nonisolated(unsafe) let senderRef = sender
+        MainActor.assumeIsolated {
+            controller.handleActivate(sender: senderRef)
+        }
+    }
+
+    private func handleActivate(sender: Any?) {
+        currentClient = sender as AnyObject?
+        let coordinator = IMECoordinator.shared
+        coordinator.activeController = self
+        coordinator.candidatePanel.interactionDelegate = self
+        if session == nil {
+            session = RimeRuntime.shared.createSession()
+        } else {
+            session?.ensureAlive()
+        }
+        lastAsciiMode = session?.isAsciiMode
+    }
+
+    nonisolated override func deactivateServer(_ sender: Any!) {
+        nonisolated(unsafe) let controller = self
+        nonisolated(unsafe) let senderRef = sender
+        MainActor.assumeIsolated {
+            controller.handleDeactivate(sender: senderRef)
+        }
+        super.deactivateServer(sender)
+    }
+
+    private func handleDeactivate(sender: Any?) {
+        performCommitComposition(sender: sender)
+        IMECoordinator.shared.candidatePanel.hide(immediate: true)
+        if IMECoordinator.shared.activeController === self {
+            IMECoordinator.shared.activeController = nil
+        }
+    }
+
+    nonisolated override func commitComposition(_ sender: Any!) {
+        nonisolated(unsafe) let controller = self
+        nonisolated(unsafe) let senderRef = sender
+        MainActor.assumeIsolated {
+            controller.performCommitComposition(sender: senderRef)
+        }
+    }
+
+    private func performCommitComposition(sender: Any?) {
+        guard let session else { return }
+        if let committed = session.commitComposition(), !committed.isEmpty {
+            insertCommittedText(committed, client: sender ?? currentClient)
+        }
+        clearMarkedTextIfNeeded(client: sender ?? currentClient)
+        IMECoordinator.shared.candidatePanel.hide()
+    }
+
+    nonisolated override func recognizedEvents(_ sender: Any!) -> Int {
+        let mask: NSEvent.EventTypeMask = [.keyDown, .flagsChanged]
+        return Int(mask.rawValue)
+    }
+
+    // MARK: - Event Handling
+
+    nonisolated override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
+        nonisolated(unsafe) let controller = self
+        nonisolated(unsafe) let eventRef = event
+        nonisolated(unsafe) let senderRef = sender
+        return MainActor.assumeIsolated {
+            controller.processInputEvent(eventRef, client: senderRef)
+        }
+    }
+
+    private func processInputEvent(_ event: NSEvent?, client sender: Any?) -> Bool {
+        guard let event else { return false }
+        currentClient = sender as AnyObject?
+
+        if session == nil {
+            session = RimeRuntime.shared.createSession()
+        }
+        guard let session else { return false }
+
+        switch event.type {
+        case .flagsChanged:
+            return handleFlagsChanged(event, session: session, client: sender)
+        case .keyDown:
+            pendingShiftTapKeyCode = nil
+            return handleKeyDown(event, session: session, client: sender)
+        default:
+            return false
+        }
+    }
+
+    private func handleFlagsChanged(_ event: NSEvent, session: RimeSession, client: Any?) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let changed = flags.symmetricDifference(lastModifierFlags)
+        defer { lastModifierFlags = flags }
+
+        // Detect clean Shift press/release for toggling Chinese/English via Rime's ascii_composer
+        if changed == .shift {
+            if flags == .shift {
+                pendingShiftTapKeyCode = event.keyCode
+            } else if flags.isEmpty, let pressedCode = pendingShiftTapKeyCode {
+                pendingShiftTapKeyCode = nil
+                guard let keysym = KeyCodeMapper.mapModifierKeyCode(pressedCode) else { return false }
+
+                let wasAscii = session.isAsciiMode
+                // Feed press + release pair so Rime's ascii_composer handles inline_ascii / commit_code cleanly
+                _ = session.processKey(RimeKeyEvent(keycode: keysym, modifiers: [.shift]))
+                let releaseResult = session.processKey(RimeKeyEvent(keycode: keysym, modifiers: [.release]))
+                applyProcessResult(releaseResult, client: client)
+
+                // If user's Rime schema didn't toggle on Shift release, keep badge consistent with actual state
+                let nowAscii = session.isAsciiMode
+                if nowAscii != wasAscii {
+                    lastAsciiMode = nowAscii
+                    let caret = queryCaretRect(client: client)
+                    IMECoordinator.shared.statusBadge.show(message: nowAscii ? "A" : "中", near: caret, duration: 0.85)
+                }
+            } else {
+                pendingShiftTapKeyCode = nil
+            }
+        } else if !flags.isEmpty {
+            pendingShiftTapKeyCode = nil
+        }
+
+        return false
+    }
+
+    private func handleKeyDown(_ event: NSEvent, session: RimeSession, client: Any?) -> Bool {
+        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+
+        // Never intercept Command shortcuts (Cmd+C, Cmd+V, Cmd+K, etc.)
+        if mods.contains(.command) {
+            return false
+        }
+
+        guard let rimeKey = KeyCodeMapper.mapKey(
+            macKeyCode: event.keyCode,
+            characters: event.characters,
+            charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+            macModifierFlags: mods.rawValue,
+            isRelease: false
+        ) else {
+            return false
+        }
+
+        let wasComposing = hasMarkedText || session.snapshot().isComposing
+        let result = session.processKey(rimeKey)
+
+        // First-idle-Return / idle control-key guard (avoids breaking WeChat screenshot & modal dialogs)
+        if !result.handled && !wasComposing && result.committedText == nil && !result.snapshot.isComposing {
+            return false
+        }
+
+        applyProcessResult(result, client: client)
+        return result.handled
+    }
+
+    private func applyProcessResult(_ result: KeyProcessResult, client: Any?) {
+        if let committed = result.committedText, !committed.isEmpty {
+            insertCommittedText(committed, client: client)
+        }
+
+        let coordinator = IMECoordinator.shared
+
+        if result.snapshot.isComposing {
+            if coordinator.appearance.showInlinePreedit, let preedit = result.snapshot.preedit {
+                updateMarkedText(preedit, client: client)
+            } else {
+                clearMarkedTextIfNeeded(client: client)
+            }
+            let caret = queryCaretRect(client: client)
+            coordinator.candidatePanel.show(snapshot: result.snapshot, at: caret)
+        } else {
+            clearMarkedTextIfNeeded(client: client)
+            coordinator.candidatePanel.hide()
+        }
+
+        if let status = result.status, let prev = lastAsciiMode, prev != status.isAsciiMode {
+            lastAsciiMode = status.isAsciiMode
+            let caret = queryCaretRect(client: client)
+            coordinator.statusBadge.show(message: status.shortModeBadge, near: caret, duration: 0.85)
+        } else if let status = result.status {
+            lastAsciiMode = status.isAsciiMode
+        }
+    }
+
+    // MARK: - CandidatePanelInteractionDelegate
+
+    func candidatePanelDidSelect(index: Int) {
+        guard let session else { return }
+        let result = session.selectCandidate(onCurrentPage: index)
+        applyProcessResult(result, client: currentClient)
+    }
+
+    func candidatePanelDidHover(index: Int) {
+        // Hover shows its own subtle hover pill without hijacking keyboard highlight unless clicked
+    }
+
+    func candidatePanelDidRequestPageChange(backward: Bool) {
+        guard let session else { return }
+        let result = session.changePage(backward: backward)
+        if result.handled {
+            applyProcessResult(result, client: currentClient)
+        }
+    }
+
+    // MARK: - Host Text Client Helpers
+
+    private func insertCommittedText(_ text: String, client: Any?) {
+        guard let textInput = client as? IMKTextInput else { return }
+        textInput.insertText(text, replacementRange: NSRange(location: NSNotFound, length: NSNotFound))
+        hasMarkedText = false
+    }
+
+    private func updateMarkedText(_ preedit: Preedit, client: Any?) {
+        guard let textInput = client as? IMKTextInput else { return }
+        let attributed = NSMutableAttributedString(
+            string: preedit.text,
+            attributes: [
+                .underlineStyle: NSUnderlineStyle.single.rawValue,
+            ]
+        )
+        let caretLoc = min(preedit.caretCharacterOffset, (preedit.text as NSString).length)
+        textInput.setMarkedText(
+            attributed,
+            selectionRange: NSRange(location: caretLoc, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: NSNotFound)
+        )
+        hasMarkedText = true
+    }
+
+    private func clearMarkedTextIfNeeded(client: Any?) {
+        guard hasMarkedText, let textInput = client as? IMKTextInput else { return }
+        textInput.setMarkedText(
+            "",
+            selectionRange: NSRange(location: 0, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: NSNotFound)
+        )
+        hasMarkedText = false
+    }
+
+    private func queryCaretRect(client: Any?) -> CGRect {
+        let coordinator = IMECoordinator.shared
+        guard let textInput = client as? IMKTextInput else {
+            return coordinator.fallbackCaretRect()
+        }
+
+        var lineRect = NSRect.zero
+        _ = textInput.attributes(forCharacterIndex: 0, lineHeightRectangle: &lineRect)
+
+        // Guard against Electron / Terminal / Spotlight returning degenerate zero rects
+        if lineRect.origin.x.isFinite,
+           lineRect.origin.y.isFinite,
+           (lineRect.origin.x != 0 || lineRect.origin.y != 0) {
+            if lineRect.height < 4 {
+                lineRect.size.height = 20
+            }
+            coordinator.rememberCaretRect(lineRect)
+            return lineRect
+        }
+
+        return coordinator.fallbackCaretRect()
+    }
+
+    // MARK: - Input Source Menu
+
+    nonisolated override func menu() -> NSMenu! {
+        nonisolated(unsafe) let controller = self
+        nonisolated(unsafe) var result: NSMenu!
+        MainActor.assumeIsolated {
+            result = controller.buildInputMenu()
+        }
+        return result
+    }
+
+    private func buildInputMenu() -> NSMenu {
+        let menu = NSMenu(title: "Rime Liquid")
+
+        let deployItem = NSMenuItem(title: "部署配置 (Deploy)", action: #selector(menuDeploy(_:)), keyEquivalent: "")
+        deployItem.target = self
+        menu.addItem(deployItem)
+
+        let syncItem = NSMenuItem(title: "同步用户词典 (Sync)", action: #selector(menuSync(_:)), keyEquivalent: "")
+        syncItem.target = self
+        menu.addItem(syncItem)
+
+        menu.addItem(.separator())
+
+        let openConfigItem = NSMenuItem(title: "打开 Rime 配置目录…", action: #selector(menuOpenRimeDir(_:)), keyEquivalent: "")
+        openConfigItem.target = self
+        menu.addItem(openConfigItem)
+
+        let openPreviewItem = NSMenuItem(title: "外观与 Liquid Glass 设置…", action: #selector(menuOpenAppearance(_:)), keyEquivalent: "")
+        openPreviewItem.target = self
+        menu.addItem(openPreviewItem)
+
+        menu.addItem(.separator())
+
+        let versionItem = NSMenuItem(title: "Rime Liquid · librime \(RimeRuntime.shared.librimeVersion)", action: nil, keyEquivalent: "")
+        versionItem.isEnabled = false
+        menu.addItem(versionItem)
+
+        return menu
+    }
+
+    @objc private func menuDeploy(_ sender: Any?) {
+        RimeRuntime.shared.deploy()
+    }
+
+    @objc private func menuSync(_ sender: Any?) {
+        _ = RimeRuntime.shared.syncUserData()
+    }
+
+    @objc private func menuOpenRimeDir(_ sender: Any?) {
+        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Rime")
+        NSWorkspace.shared.open(dir)
+    }
+
+    @objc private func menuOpenAppearance(_ sender: Any?) {
+        // Launch bundled LiquidPreview helper if present, otherwise open appearance.json
+        if let helperURL = Bundle.main.url(forAuxiliaryExecutable: "LiquidPreview") {
+            let task = Process()
+            task.executableURL = helperURL
+            try? task.run()
+        } else {
+            let url = LiquidAppearance.configFileURL
+            if !FileManager.default.fileExists(atPath: url.path) {
+                try? LiquidAppearance.default.save()
+            }
+            NSWorkspace.shared.open(url)
+        }
+    }
+}

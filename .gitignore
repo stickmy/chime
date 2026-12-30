@@ -1,0 +1,6 @@
+.build/
+.swiftpm/
+dist/
+Vendor/librime/
+*.xcodeproj
+.DS_Store
