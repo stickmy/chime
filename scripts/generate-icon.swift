@@ -1,11 +1,12 @@
 #!/usr/bin/env swift
 import AppKit
 import CoreGraphics
+import CoreText
 import Foundation
 
-/// Generates crisp transparent monochrome template menu bar / cursor-pill icons for macOS 26+ InputMethodKit:
-/// - `Resources/menu-icon.pdf`: 22x16 pt pure vector PDF template glyph (used by macOS menu bar & blue cursor switcher pill)
-/// - `Resources/menu-icon.png`: 44x32 px (@2x for 22x16 pt) transparent RGBA PNG fallback
+/// Generates Apple-native 22x16pt rounded keycap template icons with knocked-out vector 「中」:
+/// - `Resources/menu-icon.pdf`: pure vector outline PDF (zero font dependency, crisp at any DPI)
+/// - `Resources/menu-icon.png`: 44x32 px (@2x) transparent RGBA PNG fallback
 
 let scriptURL = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
 let repoRoot = scriptURL.deletingLastPathComponent().deletingLastPathComponent()
@@ -15,65 +16,55 @@ let pngURL = repoRoot.appendingPathComponent("Resources/menu-icon.png")
 let widthPt: CGFloat = 22.0
 let heightPt: CGFloat = 16.0
 
-func drawDropletGlyph(in ctx: CGContext, width: CGFloat, height: CGFloat) {
-    // Design in a normalized 16x16 coordinate box centered horizontally inside 22x16
-    let offsetX = (width - 16.0) / 2.0
+func makeGlyphPath(for character: String, fontSize: CGFloat) -> CGPath {
+    let font = CTFontCreateWithName("PingFangSC-Semibold" as CFString, fontSize, nil)
+    let attr = NSAttributedString(string: character, attributes: [.font: font])
+    let line = CTLineCreateWithAttributedString(attr)
+    let runs = CTLineGetGlyphRuns(line) as! [CTRun]
+
+    let combined = CGMutablePath()
+    for run in runs {
+        let runFont = (CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName] as! CTFont
+        let count = CTRunGetGlyphCount(run)
+        var glyphs = [CGGlyph](repeating: 0, count: count)
+        var positions = [CGPoint](repeating: .zero, count: count)
+        CTRunGetGlyphs(run, CFRangeMake(0, count), &glyphs)
+        CTRunGetPositions(run, CFRangeMake(0, count), &positions)
+
+        for i in 0..<count {
+            if let path = CTFontCreatePathForGlyph(runFont, glyphs[i], nil) {
+                let transform = CGAffineTransform(translationX: positions[i].x, y: positions[i].y)
+                combined.addPath(path, transform: transform)
+            }
+        }
+    }
+    return combined
+}
+
+func drawKeycapIcon(in ctx: CGContext, width: CGFloat, height: CGFloat) {
+    // Standard macOS menu bar & input switcher keycap silhouette (matches ABC / Squirrel)
+    let badgeRect = CGRect(x: 1.0, y: 1.0, width: width - 2.0, height: height - 2.0)
+    let badgeRadius: CGFloat = 3.6
+    let badgePath = CGPath(
+        roundedRect: badgeRect,
+        cornerWidth: badgeRadius,
+        cornerHeight: badgeRadius,
+        transform: nil
+    )
+
+    // Vector 「中」 glyph optically centered inside the 20x14pt keycap
+    let rawGlyph = makeGlyphPath(for: "中", fontSize: 10.6)
+    let glyphBounds = rawGlyph.boundingBoxOfPath
+    let dx = badgeRect.midX - glyphBounds.midX
+    let dy = badgeRect.midY - glyphBounds.midY
+    var centerTransform = CGAffineTransform(translationX: dx, y: dy)
+    let centeredGlyph = rawGlyph.copy(using: &centerTransform) ?? rawGlyph
+
     ctx.saveGState()
-    ctx.translateBy(x: offsetX, y: 0)
-
-    // Outer refined liquid droplet silhouette (centered cleanly inside 16x16pt)
-    let droplet = CGMutablePath()
-    droplet.move(to: CGPoint(x: 8.0, y: 14.5))
-    droplet.addCurve(
-        to: CGPoint(x: 12.6, y: 6.7),
-        control1: CGPoint(x: 10.3, y: 11.6),
-        control2: CGPoint(x: 12.6, y: 9.3)
-    )
-    droplet.addCurve(
-        to: CGPoint(x: 8.0, y: 1.5),
-        control1: CGPoint(x: 12.6, y: 3.7),
-        control2: CGPoint(x: 10.6, y: 1.5)
-    )
-    droplet.addCurve(
-        to: CGPoint(x: 3.4, y: 6.7),
-        control1: CGPoint(x: 5.4, y: 1.5),
-        control2: CGPoint(x: 3.4, y: 3.7)
-    )
-    droplet.addCurve(
-        to: CGPoint(x: 8.0, y: 14.5),
-        control1: CGPoint(x: 3.4, y: 9.3),
-        control2: CGPoint(x: 5.7, y: 11.6)
-    )
-    droplet.closeSubpath()
-
-    // Inner refractive crescent highlight knocked out via even-odd fill
-    let highlight = CGMutablePath()
-    highlight.move(to: CGPoint(x: 5.8, y: 7.2))
-    highlight.addCurve(
-        to: CGPoint(x: 7.4, y: 3.7),
-        control1: CGPoint(x: 5.6, y: 5.5),
-        control2: CGPoint(x: 6.3, y: 4.2)
-    )
-    highlight.addCurve(
-        to: CGPoint(x: 8.05, y: 4.3),
-        control1: CGPoint(x: 7.85, y: 3.5),
-        control2: CGPoint(x: 8.2, y: 3.85)
-    )
-    highlight.addCurve(
-        to: CGPoint(x: 6.85, y: 7.05),
-        control1: CGPoint(x: 7.2, y: 4.8),
-        control2: CGPoint(x: 6.75, y: 5.85)
-    )
-    highlight.addCurve(
-        to: CGPoint(x: 5.8, y: 7.2),
-        control1: CGPoint(x: 6.9, y: 7.65),
-        control2: CGPoint(x: 5.9, y: 7.75)
-    )
-    highlight.closeSubpath()
-
     ctx.setFillColor(CGColor(gray: 0.0, alpha: 1.0))
-    ctx.addPath(droplet)
-    ctx.addPath(highlight)
+    ctx.addPath(badgePath)
+    ctx.addPath(centeredGlyph)
+    // Even-odd knocks 「中」 cleanly out of the filled rounded keycap (and preserves inner holes of 口!)
     ctx.fillPath(using: .evenOdd)
     ctx.restoreGState()
 }
@@ -90,7 +81,7 @@ guard let pdfCtx = CGContext(pdfURL as CFURL, mediaBox: &mediaBox, nil) else {
     exit(1)
 }
 pdfCtx.beginPDFPage(nil)
-drawDropletGlyph(in: pdfCtx, width: widthPt, height: heightPt)
+drawKeycapIcon(in: pdfCtx, width: widthPt, height: heightPt)
 pdfCtx.endPDFPage()
 pdfCtx.closePDF()
 
@@ -113,7 +104,7 @@ pngCtx.setAllowsAntialiasing(true)
 pngCtx.setShouldAntialias(true)
 pngCtx.clear(CGRect(x: 0, y: 0, width: Int(widthPt) * scale, height: Int(heightPt) * scale))
 pngCtx.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
-drawDropletGlyph(in: pngCtx, width: widthPt, height: heightPt)
+drawKeycapIcon(in: pngCtx, width: widthPt, height: heightPt)
 
 guard let image = pngCtx.makeImage() else {
     fputs("Failed to render CGImage\n", stderr)
