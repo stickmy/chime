@@ -311,14 +311,12 @@ public final class CandidatePanelView: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             switch liquidAppearance.highlightStyle {
             case .frostedLens:
+                highlightPillLayer.borderWidth = 0
+                highlightPillLayer.borderColor = nil
                 if isDark {
                     highlightPillLayer.backgroundColor = NSColor(white: 1.0, alpha: 0.16).cgColor
-                    highlightPillLayer.borderWidth = 0.5
-                    highlightPillLayer.borderColor = NSColor(white: 1.0, alpha: 0.22).cgColor
                 } else {
                     highlightPillLayer.backgroundColor = NSColor(white: 0.0, alpha: 0.085).cgColor
-                    highlightPillLayer.borderWidth = 0.5
-                    highlightPillLayer.borderColor = NSColor(white: 1.0, alpha: 0.55).cgColor
                 }
             case .systemAccent:
                 highlightPillLayer.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(isDark ? 0.88 : 0.92).cgColor
