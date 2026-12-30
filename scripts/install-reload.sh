@@ -6,19 +6,28 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 DEST_DIR="$HOME/Library/Input Methods"
 DEST_APP="$DEST_DIR/RimeLiquid.app"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
 mkdir -p "$DEST_DIR"
 
-echo "==> Stopping existing RimeLiquidIME (if running)..."
+echo "==> Stopping existing RimeLiquid processes (if running)..."
 pkill -x RimeLiquidIME 2>/dev/null || true
+pkill -x LiquidPreview 2>/dev/null || true
+sleep 0.3
 
-echo "==> Installing to $DEST_APP..."
-rm -rf "$DEST_APP"
-cp -R "$ROOT/dist/RimeLiquid.app" "$DEST_APP"
+echo "==> Syncing in-place to $DEST_APP..."
+mkdir -p "$DEST_APP"
+rsync -a --delete "$ROOT/dist/RimeLiquid.app/" "$DEST_APP/"
+
+# Keep LaunchServices strictly pointing at ~/Library/Input Methods/RimeLiquid.app
+"$LSREGISTER" -u "$ROOT/dist/RimeLiquid.app" 2>/dev/null || true
+"$LSREGISTER" -f "$DEST_APP" 2>/dev/null || true
 
 echo "==> Registering & enabling Text Input Source..."
 if "$DEST_APP/Contents/MacOS/RimeLiquidIME" --install; then
-  echo "==> Rime Liquid installed & enabled! Switch to 'Rime Liquid' from your input source menu."
+  echo "==> Launching RimeLiquidIME..."
+  open -g "$DEST_APP"
+  echo "==> Rime Liquid installed & running! Switch to 'Rime Liquid' from your input source menu."
 else
   echo "!! Registration returned non-zero. On first install, open System Settings -> Keyboard -> Input Sources -> Edit -> Add 'Rime Liquid' (or log out and back in)." >&2
 fi

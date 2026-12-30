@@ -430,11 +430,12 @@ final class LiquidInputController: IMKInputController, CandidatePanelInteraction
     }
 
     @objc private func menuOpenAppearance(_ sender: Any?) {
-        // Launch bundled LiquidPreview helper if present, otherwise open appearance.json
-        if let helperURL = Bundle.main.url(forAuxiliaryExecutable: "LiquidPreview") {
-            let task = Process()
-            task.executableURL = helperURL
-            try? task.run()
+        // Launch nested Preferences helper app (own bundle ID so it never hijacks the IME's LaunchServices slot)
+        let helperAppURL = Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Helpers/RimeLiquidPreferences.app", isDirectory: true)
+        if FileManager.default.fileExists(atPath: helperAppURL.path) {
+            let config = NSWorkspace.OpenConfiguration()
+            NSWorkspace.shared.openApplication(at: helperAppURL, configuration: config)
         } else {
             let url = LiquidAppearance.configFileURL
             if !FileManager.default.fileExists(atPath: url.path) {
