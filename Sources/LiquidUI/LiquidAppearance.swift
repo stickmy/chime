@@ -102,9 +102,9 @@ public enum HighlightPillStyle: String, Codable, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .frostedLens: return "微光透镜 (Frosted)"
-        case .systemAccent: return "系统强调色 (Accent)"
-        case .warmAmber: return "暖金点缀 (Amber)"
+        case .frostedLens: return "微光透镜"
+        case .systemAccent: return "系统强调色"
+        case .warmAmber: return "暖金点缀"
         }
     }
 }

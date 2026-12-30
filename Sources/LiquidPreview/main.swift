@@ -1,23 +1,97 @@
 import AppKit
+import ImageIO
 import LiquidUI
 import RimeEngine
 import SwiftUI
 
 enum PreviewBackdrop: String, CaseIterable, Identifiable {
-    case tahoeMesh = "壁纸"
+    case desktopWallpaper = "桌面壁纸"
     case lightDoc = "浅色文档"
     case darkEditor = "深色代码"
 
     var id: String { rawValue }
 }
 
+private enum DesktopWallpaperLoader {
+    struct LoadedWallpaper {
+        let image: NSImage
+        let isDark: Bool
+    }
+
+    static func loadCurrent() -> LoadedWallpaper? {
+        guard let screen = NSScreen.main ?? NSScreen.screens.first,
+              let url = NSWorkspace.shared.desktopImageURL(for: screen),
+              let cgImage = loadDownsampledCGImage(from: url, maxPixelSize: 1600) else {
+            return nil
+        }
+        let image = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
+        let isDark = averageLuminance(of: cgImage) < 0.56
+        return LoadedWallpaper(image: image, isDark: isDark)
+    }
+
+    private static func loadDownsampledCGImage(from url: URL, maxPixelSize: Int) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+
+    private static func averageLuminance(of image: CGImage) -> Double {
+        let sampleSize = 16
+        var pixels = [UInt8](repeating: 0, count: sampleSize * sampleSize * 4)
+        guard let ctx = CGContext(
+            data: &pixels,
+            width: sampleSize,
+            height: sampleSize,
+            bitsPerComponent: 8,
+            bytesPerRow: sampleSize * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return 0.4
+        }
+        ctx.interpolationQuality = .low
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: sampleSize, height: sampleSize))
+
+        var sum = 0.0
+        let count = sampleSize * sampleSize
+        for i in 0..<count {
+            let r = Double(pixels[i * 4]) / 255.0
+            let g = Double(pixels[i * 4 + 1]) / 255.0
+            let b = Double(pixels[i * 4 + 2]) / 255.0
+            sum += 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        return sum / Double(count)
+    }
+}
+
 @MainActor
 final class PreviewModel: ObservableObject {
-    @Published var appearance: LiquidAppearance = LiquidAppearance.load()
-    @Published var backdrop: PreviewBackdrop = .tahoeMesh
+    @Published var appearance: LiquidAppearance
+    @Published var savedAppearance: LiquidAppearance
+    @Published var backdrop: PreviewBackdrop = .desktopWallpaper
     @Published var selectedIndex: Int = 0
     @Published var pageNumber: Int = 0
     @Published var saveStatus: String?
+
+    let desktopWallpaper: NSImage?
+    let isDesktopWallpaperDark: Bool
+
+    init() {
+        let loaded = LiquidAppearance.load()
+        self.appearance = loaded
+        self.savedAppearance = loaded
+        let wallpaper = DesktopWallpaperLoader.loadCurrent()
+        self.desktopWallpaper = wallpaper?.image
+        self.isDesktopWallpaperDark = wallpaper?.isDark ?? true
+    }
+
+    var hasUnsavedChanges: Bool {
+        appearance != savedAppearance
+    }
 
     let samplePages: [[Candidate]] = [
         [
@@ -65,8 +139,9 @@ final class PreviewModel: ObservableObject {
     func saveAppearance() {
         do {
             try appearance.save()
+            savedAppearance = appearance
             LiquidAppearanceSync.notifyChanged()
-            saveStatus = "已保存并同步到输入法"
+            saveStatus = "已应用到输入法"
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
                 self?.saveStatus = nil
             }
@@ -133,11 +208,19 @@ struct LiquidPreviewRootView: View {
     var body: some View {
         HSplitView {
             stagePane
-                .frame(minWidth: 460, idealWidth: 540, maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: 480, idealWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
             inspectorPane
-                .frame(minWidth: 290, idealWidth: 320, maxWidth: 360, maxHeight: .infinity)
+                .frame(minWidth: 320, idealWidth: 340, maxWidth: 380, maxHeight: .infinity)
         }
-        .frame(minWidth: 780, minHeight: 500)
+        .frame(minWidth: 840, minHeight: 590)
+    }
+
+    private var isStageDark: Bool {
+        switch model.backdrop {
+        case .desktopWallpaper: return model.isDesktopWallpaperDark
+        case .lightDoc: return false
+        case .darkEditor: return true
+        }
     }
 
     private var stagePane: some View {
@@ -145,8 +228,8 @@ struct LiquidPreviewRootView: View {
             backdropLayer
                 .clipped()
 
-            VStack(spacing: 22) {
-                HStack(spacing: 10) {
+            VStack(spacing: 20) {
+                HStack(spacing: 8) {
                     Text("背景模拟")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
@@ -157,7 +240,14 @@ struct LiquidPreviewRootView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(maxWidth: 240)
+                    .frame(maxWidth: 250)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background {
+                    if model.backdrop == .desktopWallpaper {
+                        Capsule().fill(.ultraThinMaterial)
+                    }
                 }
 
                 Spacer()
@@ -172,12 +262,13 @@ struct LiquidPreviewRootView: View {
                                 .foregroundStyle(stagePrimaryText)
                         }
                         .font(.system(size: 16))
+                        .shadow(color: model.backdrop == .desktopWallpaper && isStageDark ? .black.opacity(0.35) : .clear, radius: 6, y: 1)
                     }
 
                     LiveCandidatePanelRepresentable(
                         snapshot: model.currentSnapshot,
                         appearance: model.appearance,
-                        isDarkBackdrop: model.backdrop != .lightDoc,
+                        isDarkBackdrop: isStageDark,
                         onSelect: { idx in model.selectedIndex = idx },
                         onPageChange: { back in model.changePage(backward: back) }
                     )
@@ -187,57 +278,57 @@ struct LiquidPreviewRootView: View {
 
                 Spacer()
 
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Button("← 上一项") { model.stepHighlight(-1) }
                     Button("下一项 →") { model.stepHighlight(1) }
-                    Divider().frame(height: 16)
+                    Divider().frame(height: 14)
                     Button("上一页") { model.changePage(backward: true) }
                         .disabled(model.pageNumber == 0)
                     Button("下一页") { model.changePage(backward: false) }
                         .disabled(model.pageNumber >= model.samplePages.count - 1)
                 }
                 .buttonStyle(.bordered)
-                .padding(.bottom, 16)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background {
+                    if model.backdrop == .desktopWallpaper {
+                        Capsule().fill(.ultraThinMaterial)
+                    }
+                }
+                .padding(.bottom, 8)
             }
             .padding(20)
-            .environment(\.colorScheme, model.backdrop == .lightDoc ? .light : .dark)
+            .environment(\.colorScheme, isStageDark ? .dark : .light)
         }
     }
 
     private var stagePrimaryText: Color {
-        switch model.backdrop {
-        case .lightDoc: return Color(red: 0.12, green: 0.13, blue: 0.15)
-        case .tahoeMesh, .darkEditor: return .white
-        }
+        isStageDark ? .white : Color(red: 0.12, green: 0.13, blue: 0.15)
     }
 
     @ViewBuilder
     private var backdropLayer: some View {
         switch model.backdrop {
-        case .tahoeMesh:
-            LinearGradient(
-                colors: [
-                    Color(red: 0.10, green: 0.18, blue: 0.34),
-                    Color(red: 0.22, green: 0.14, blue: 0.36),
-                    Color(red: 0.08, green: 0.26, blue: 0.32),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .overlay(
-                ZStack {
-                    Circle()
-                        .fill(Color.orange.opacity(0.32))
-                        .frame(width: 260, height: 260)
-                        .blur(radius: 60)
-                        .offset(x: -110, y: -60)
-                    Circle()
-                        .fill(Color.cyan.opacity(0.28))
-                        .frame(width: 280, height: 280)
-                        .blur(radius: 70)
-                        .offset(x: 130, y: 70)
+        case .desktopWallpaper:
+            if let wallpaper = model.desktopWallpaper {
+                GeometryReader { proxy in
+                    Image(nsImage: wallpaper)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .clipped()
                 }
-            )
+            } else {
+                // Restrained neutral architectural fallback if wallpaper cannot be read
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.14, green: 0.15, blue: 0.17),
+                        Color(red: 0.18, green: 0.19, blue: 0.22),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
         case .lightDoc:
             Color(red: 0.985, green: 0.982, blue: 0.974)
                 .overlay(alignment: .topLeading) {
@@ -302,67 +393,99 @@ struct LiquidPreviewRootView: View {
     }
 
     private var inspectorPane: some View {
-        Form {
-            Section("布局与外观") {
-                Picker("候选栏形态", selection: $model.appearance.layoutMode) {
-                    ForEach(CandidateLayoutMode.allCases, id: \.self) { mode in
-                        Text(mode.displayName).tag(mode)
+        VStack(spacing: 0) {
+            Form {
+                Section("布局与外观") {
+                    Picker("候选栏形态", selection: $model.appearance.layoutMode) {
+                        ForEach(CandidateLayoutMode.allCases, id: \.self) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    Picker("外观模式", selection: $model.appearance.colorScheme) {
+                        ForEach(PanelColorScheme.allCases, id: \.self) { scheme in
+                            Text(scheme.displayName).tag(scheme)
+                        }
+                    }
+                    Picker("玻璃色温", selection: $model.appearance.tintPreset) {
+                        ForEach(GlassTintPreset.allCases, id: \.self) { preset in
+                            Text(preset.displayName).tag(preset)
+                        }
+                    }
+                    Picker("选中高亮", selection: $model.appearance.highlightStyle) {
+                        ForEach(HighlightPillStyle.allCases, id: \.self) { style in
+                            Text(style.displayName).tag(style)
+                        }
                     }
                 }
-                Picker("外观模式", selection: $model.appearance.colorScheme) {
-                    ForEach(PanelColorScheme.allCases, id: \.self) { scheme in
-                        Text(scheme.displayName).tag(scheme)
+
+                Section("排版与间距") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("字号")
+                            Spacer()
+                            Text("\(model.appearance.fontSize, specifier: "%.1f") pt")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                        Slider(value: $model.appearance.fontSize, in: 12...22, step: 0.5)
+                            .labelsHidden()
                     }
+                    .padding(.vertical, 2)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("候选间距")
+                            Spacer()
+                            Text("\(model.appearance.candidateSpacing, specifier: "%.0f") pt")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                        Slider(value: $model.appearance.candidateSpacing, in: 0...12, step: 1)
+                            .labelsHidden()
+                    }
+                    .padding(.vertical, 2)
                 }
-                Picker("玻璃色温", selection: $model.appearance.tintPreset) {
-                    ForEach(GlassTintPreset.allCases, id: \.self) { preset in
-                        Text(preset.displayName).tag(preset)
-                    }
-                }
-                Picker("选中高亮", selection: $model.appearance.highlightStyle) {
-                    ForEach(HighlightPillStyle.allCases, id: \.self) { style in
-                        Text(style.displayName).tag(style)
-                    }
+
+                Section("交互细节") {
+                    Toggle("行内预编辑", isOn: $model.appearance.showInlinePreedit)
+                    Toggle("翻页箭头指示", isOn: $model.appearance.showPagingIndicators)
+                    Toggle("弹性高亮滑块动画", isOn: $model.appearance.animateHighlight)
                 }
             }
+            .formStyle(.grouped)
 
-            Section("排版与间距") {
-                VStack(alignment: .leading) {
-                    Text("字号：\(model.appearance.fontSize, specifier: "%.1f") pt")
-                    Slider(value: $model.appearance.fontSize, in: 12...22, step: 0.5)
-                }
-                VStack(alignment: .leading) {
-                    Text("候选间距：\(model.appearance.candidateSpacing, specifier: "%.0f") pt")
-                    Slider(value: $model.appearance.candidateSpacing, in: 0...12, step: 1)
-                }
-            }
+            Divider()
 
-            Section("交互细节") {
-                Toggle("行内预编辑", isOn: $model.appearance.showInlinePreedit)
-                Toggle("翻页箭头指示", isOn: $model.appearance.showPagingIndicators)
-                Toggle("弹性高亮滑块动画", isOn: $model.appearance.animateHighlight)
-            }
-
-            Section {
-                HStack {
-                    Button("恢复默认") {
-                        model.appearance = .default
-                    }
-                    Spacer()
-                    Button("保存并应用") {
-                        model.saveAppearance()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut("s", modifiers: .command)
+            HStack(spacing: 10) {
+                Button("恢复默认") {
+                    model.appearance = .default
                 }
+
+                Spacer()
+
                 if let status = model.saveStatus {
                     Text(status)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .transition(.opacity)
+                } else if model.hasUnsavedChanges {
+                    Text("未保存")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
+
+                Button("保存并应用") {
+                    model.saveAppearance()
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut("s", modifiers: .command)
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .background(.bar)
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -433,7 +556,7 @@ private func launchPreview() {
     app.mainMenu = buildMainMenu()
 
     let window = NSWindow(
-        contentRect: NSRect(x: 0, y: 0, width: 880, height: 540),
+        contentRect: NSRect(x: 0, y: 0, width: 920, height: 630),
         styleMask: [.titled, .closable, .miniaturizable, .resizable],
         backing: .buffered,
         defer: false
