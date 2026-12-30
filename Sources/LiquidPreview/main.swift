@@ -352,6 +352,7 @@ struct LiquidPreviewRootView: View {
                         model.saveAppearance()
                     }
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut("s", modifiers: .command)
                 }
                 if let status = model.saveStatus {
                     Text(status)
@@ -365,9 +366,70 @@ struct LiquidPreviewRootView: View {
 }
 
 @MainActor
+private final class PreviewAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+}
+
+@MainActor
+private func buildMainMenu() -> NSMenu {
+    let mainMenu = NSMenu()
+
+    // App menu (Cmd+Q / Cmd+H)
+    let appMenuItem = NSMenuItem()
+    let appMenu = NSMenu(title: "Rime Liquid")
+    appMenu.addItem(
+        withTitle: "隐藏 Rime Liquid",
+        action: #selector(NSApplication.hide(_:)),
+        keyEquivalent: "h"
+    )
+    let hideOthers = appMenu.addItem(
+        withTitle: "隐藏其他",
+        action: #selector(NSApplication.hideOtherApplications(_:)),
+        keyEquivalent: "h"
+    )
+    hideOthers.keyEquivalentModifierMask = [.command, .option]
+    appMenu.addItem(
+        withTitle: "全部显示",
+        action: #selector(NSApplication.unhideAllApplications(_:)),
+        keyEquivalent: ""
+    )
+    appMenu.addItem(.separator())
+    appMenu.addItem(
+        withTitle: "退出 Rime Liquid 外观设置",
+        action: #selector(NSApplication.terminate(_:)),
+        keyEquivalent: "q"
+    )
+    appMenuItem.submenu = appMenu
+    mainMenu.addItem(appMenuItem)
+
+    // Window menu (Cmd+W / Cmd+M)
+    let windowMenuItem = NSMenuItem()
+    let windowMenu = NSMenu(title: "窗口")
+    windowMenu.addItem(
+        withTitle: "关闭窗口",
+        action: #selector(NSWindow.performClose(_:)),
+        keyEquivalent: "w"
+    )
+    windowMenu.addItem(
+        withTitle: "最小化",
+        action: #selector(NSWindow.performMiniaturize(_:)),
+        keyEquivalent: "m"
+    )
+    windowMenuItem.submenu = windowMenu
+    mainMenu.addItem(windowMenuItem)
+
+    return mainMenu
+}
+
+@MainActor
 private func launchPreview() {
     let app = NSApplication.shared
+    let delegate = PreviewAppDelegate()
+    app.delegate = delegate
     app.setActivationPolicy(.regular)
+    app.mainMenu = buildMainMenu()
 
     let window = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 880, height: 540),
@@ -380,7 +442,9 @@ private func launchPreview() {
     window.contentView = NSHostingView(rootView: LiquidPreviewRootView())
     window.makeKeyAndOrderFront(nil)
     app.activate(ignoringOtherApps: true)
-    app.run()
+    withExtendedLifetime(delegate) {
+        app.run()
+    }
 }
 
 launchPreview()
