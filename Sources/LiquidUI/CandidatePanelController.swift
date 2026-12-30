@@ -11,7 +11,7 @@ import RimeEngine
 public final class CandidatePanelController {
     private let panel: NSPanel
     private let hostView = NSView()
-    private let contentView = CandidatePanelView(blendingMode: .behindWindow)
+    private let contentView = CandidatePanelView()
     private var hasOrderedFront = false
     private var isVisible = false
 
@@ -40,6 +40,7 @@ public final class CandidatePanelController {
         p.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.popUpMenuWindow)) + 1)
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .transient]
         p.hidesOnDeactivate = false
+        p.worksWhenModal = true
         p.isReleasedWhenClosed = false
         p.alphaValue = 0
         p.ignoresMouseEvents = true

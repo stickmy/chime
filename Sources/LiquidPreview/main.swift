@@ -109,7 +109,7 @@ struct LiveCandidatePanelRepresentable: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> CandidatePanelView {
-        let view = CandidatePanelView(frame: .zero, blendingMode: .withinWindow)
+        let view = CandidatePanelView(frame: .zero)
         view.interactionDelegate = context.coordinator
         return view
     }
