@@ -54,8 +54,10 @@ public final class CandidatePanelView: NSView {
         wantsLayer = true
         layer?.backgroundColor = NSColor.clear.cgColor
 
+        // Never use autoresizingMask here: frames are owned deterministically by update() & layout(),
+        // avoiding double-delta AppKit autoresizing distortion when NSPanel or SwiftUI resizes the view.
         glassView.translatesAutoresizingMaskIntoConstraints = true
-        glassView.autoresizingMask = [.width, .height]
+        glassView.autoresizingMask = []
         glassView.style = liquidAppearance.glassStyle.nsGlassStyle
         glassView.tintColor = liquidAppearance.tintPreset.tintColor
         if #available(macOS 27.0, *) {
@@ -65,6 +67,7 @@ public final class CandidatePanelView: NSView {
 
         stageView.wantsLayer = true
         stageView.layer?.backgroundColor = NSColor.clear.cgColor
+        stageView.autoresizingMask = []
         glassView.contentView = stageView
 
         hoverPillLayer.cornerCurve = .continuous
@@ -77,8 +80,34 @@ public final class CandidatePanelView: NSView {
 
         foregroundView.wantsLayer = true
         foregroundView.layer?.backgroundColor = NSColor.clear.cgColor
-        foregroundView.autoresizingMask = [.width, .height]
+        foregroundView.autoresizingMask = []
         stageView.addSubview(foregroundView)
+    }
+
+    public override var intrinsicContentSize: NSSize {
+        currentLayout?.panelSize ?? NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
+    }
+
+    public override func layout() {
+        super.layout()
+        let targetSize = (bounds.width > 0 && bounds.height > 0)
+            ? bounds.size
+            : (currentLayout?.panelSize ?? .zero)
+        let rect = CGRect(origin: .zero, size: targetSize)
+        if glassView.frame != rect {
+            glassView.frame = rect
+        }
+        if stageView.frame != rect {
+            stageView.frame = rect
+        }
+        if foregroundView.frame != rect {
+            foregroundView.frame = rect
+        }
+    }
+
+    /// Pure measurement helper (side-effect-free) for SwiftUI `sizeThatFits` or pre-layout queries.
+    public func measureSize(for snapshot: CompositionSnapshot, appearance: LiquidAppearance) -> CGSize {
+        computeLayout(for: snapshot, appearance: appearance).layout.panelSize
     }
 
     public override func updateTrackingAreas() {
@@ -111,6 +140,8 @@ public final class CandidatePanelView: NSView {
         animated: Bool = true
     ) -> CGSize {
         let previousCount = self.snapshot.page?.candidates.count ?? 0
+        let previousSize = self.currentLayout?.panelSize
+        let layoutModeChanged = self.liquidAppearance.layoutMode != appearance.layoutMode
         let hadHighlight = highlightPillLayer.opacity > 0.01
 
         self.snapshot = snapshot
@@ -119,6 +150,62 @@ public final class CandidatePanelView: NSView {
         glassView.style = liquidAppearance.glassStyle.nsGlassStyle
         glassView.tintColor = liquidAppearance.tintPreset.tintColor
 
+        let (layout, fonts) = computeLayout(for: snapshot, appearance: appearance)
+        self.currentLayout = layout
+
+        if previousSize != layout.panelSize {
+            invalidateIntrinsicContentSize()
+        }
+
+        // Size views synchronously so zero-latency rendering happens on the very same frame
+        let newBounds = CGRect(origin: .zero, size: layout.panelSize)
+        glassView.frame = newBounds
+        glassView.cornerRadius = layout.outerCornerRadius
+        stageView.frame = newBounds
+        foregroundView.frame = newBounds
+
+        applyHighlightPalette()
+
+        let page = snapshot.page
+        let highlightedIdx = page?.highlightedIndex ?? 0
+        let shouldAnimatePill = animated
+            && appearance.animateHighlight
+            && hadHighlight
+            && previousCount > 0
+            && !layoutModeChanged
+
+        if let targetItem = layout.items.first(where: { $0.index == highlightedIdx }) ?? layout.items.first {
+            updateHighlightPill(to: targetItem.frame, radius: layout.highlightCornerRadius, animated: shouldAnimatePill)
+        } else {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            highlightPillLayer.opacity = 0
+            CATransaction.commit()
+        }
+
+        // Clear stale hover if hovered index no longer exists
+        if let hovered = hoveredCandidateIndex, !layout.items.contains(where: { $0.index == hovered }) {
+            hoveredCandidateIndex = nil
+            updateHoverPill(to: nil, radius: layout.highlightCornerRadius)
+        }
+
+        foregroundView.configure(
+            snapshot: snapshot,
+            layout: layout,
+            appearance: appearance,
+            fonts: fonts,
+            highlightedIndex: highlightedIdx,
+            hoveredPrev: hoveredPaging == .prev,
+            hoveredNext: hoveredPaging == .next
+        )
+
+        return layout.panelSize
+    }
+
+    private func computeLayout(
+        for snapshot: CompositionSnapshot,
+        appearance: LiquidAppearance
+    ) -> (layout: LiquidGeometry.PanelLayout, fonts: PanelFonts) {
         let fonts = makeFonts(for: appearance)
         let page = snapshot.page
         let candidates = page?.candidates ?? []
@@ -149,46 +236,7 @@ public final class CandidatePanelView: NSView {
             hasNextPage: page?.hasNextPage ?? false,
             appearance: appearance
         )
-        self.currentLayout = layout
-
-        // Size views synchronously so zero-latency rendering happens on the very same frame
-        let newBounds = CGRect(origin: .zero, size: layout.panelSize)
-        glassView.frame = newBounds
-        glassView.cornerRadius = layout.outerCornerRadius
-        stageView.frame = newBounds
-        foregroundView.frame = newBounds
-
-        applyHighlightPalette()
-
-        let highlightedIdx = page?.highlightedIndex ?? 0
-        let shouldAnimatePill = animated && appearance.animateHighlight && hadHighlight && previousCount > 0
-
-        if let targetItem = layout.items.first(where: { $0.index == highlightedIdx }) ?? layout.items.first {
-            updateHighlightPill(to: targetItem.frame, radius: layout.highlightCornerRadius, animated: shouldAnimatePill)
-        } else {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            highlightPillLayer.opacity = 0
-            CATransaction.commit()
-        }
-
-        // Clear stale hover if hovered index no longer exists
-        if let hovered = hoveredCandidateIndex, !layout.items.contains(where: { $0.index == hovered }) {
-            hoveredCandidateIndex = nil
-            updateHoverPill(to: nil, radius: layout.highlightCornerRadius)
-        }
-
-        foregroundView.configure(
-            snapshot: snapshot,
-            layout: layout,
-            appearance: appearance,
-            fonts: fonts,
-            highlightedIndex: highlightedIdx,
-            hoveredPrev: hoveredPaging == .prev,
-            hoveredNext: hoveredPaging == .next
-        )
-
-        return layout.panelSize
+        return (layout, fonts)
     }
 
     private func updateHighlightPill(to rect: CGRect, radius: CGFloat, animated: Bool) {

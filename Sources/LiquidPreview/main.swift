@@ -80,6 +80,7 @@ final class PreviewModel: ObservableObject {
 struct LiveCandidatePanelRepresentable: NSViewRepresentable {
     let snapshot: CompositionSnapshot
     let appearance: LiquidAppearance
+    let isDarkBackdrop: Bool
     let onSelect: (Int) -> Void
     let onPageChange: (Bool) -> Void
 
@@ -116,12 +117,12 @@ struct LiveCandidatePanelRepresentable: NSViewRepresentable {
     func updateNSView(_ nsView: CandidatePanelView, context: Context) {
         context.coordinator.onSelect = onSelect
         context.coordinator.onPageChange = onPageChange
-        let size = nsView.update(snapshot: snapshot, appearance: appearance, animated: true)
-        nsView.frame.size = size
+        nsView.appearance = NSAppearance(named: isDarkBackdrop ? .darkAqua : .aqua)
+        _ = nsView.update(snapshot: snapshot, appearance: appearance, animated: true)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: CandidatePanelView, context: Context) -> CGSize? {
-        nsView.update(snapshot: snapshot, appearance: appearance, animated: false)
+        nsView.measureSize(for: snapshot, appearance: appearance)
     }
 }
 
@@ -169,6 +170,7 @@ struct LiquidPreviewRootView: View {
                     LiveCandidatePanelRepresentable(
                         snapshot: model.currentSnapshot,
                         appearance: model.appearance,
+                        isDarkBackdrop: model.backdrop != .lightDoc,
                         onSelect: { idx in model.selectedIndex = idx },
                         onPageChange: { back in model.changePage(backward: back) }
                     )
@@ -191,6 +193,7 @@ struct LiquidPreviewRootView: View {
                 .padding(.bottom, 16)
             }
             .padding(20)
+            .environment(\.colorScheme, model.backdrop == .lightDoc ? .light : .dark)
         }
     }
 

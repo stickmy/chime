@@ -1,4 +1,6 @@
+import AppKit
 import CoreGraphics
+import RimeEngine
 import Testing
 @testable import LiquidUI
 
@@ -72,5 +74,43 @@ struct LiquidGeometryTests {
         let rightCaret = CGRect(x: 1380, y: 500, width: 2, height: 20)
         let clamped = LiquidGeometry.placePanel(size: panelSize, caretRect: rightCaret, visibleFrame: screen)
         #expect(clamped.maxX <= screen.maxX - 10)
+    }
+
+    @Test("Switching horizontal <-> vertical keeps NSGlassEffectView frame strictly matched after host resize")
+    @MainActor
+    func glassSubviewFrameInvariantOnOrientationSwitch() {
+        let candidates = [
+            Candidate(index: 0, label: "1", text: "液态玻璃"),
+            Candidate(index: 1, label: "2", text: "灵动", comment: "líng dòng"),
+            Candidate(index: 2, label: "3", text: "优雅"),
+            Candidate(index: 3, label: "4", text: "克制"),
+            Candidate(index: 4, label: "5", text: "丝滑"),
+        ]
+        let page = CandidatePage(pageNumber: 0, pageSize: 5, isLastPage: false, highlightedIndex: 0, candidates: candidates)
+        let snapshot = CompositionSnapshot(preedit: nil, commitPreview: "液态玻璃", page: page)
+
+        let view = CandidatePanelView(frame: .zero)
+        let horizontal = LiquidAppearance(layoutMode: .horizontalCapsule)
+        let hSize = view.update(snapshot: snapshot, appearance: horizontal, animated: false)
+        view.frame = CGRect(origin: .zero, size: hSize)
+        view.layoutSubtreeIfNeeded()
+        #expect(view.subviews.first?.frame == CGRect(origin: .zero, size: hSize))
+
+        // Switch to vertical and resize host frame AFTER update() — reproducing NSPanel & SwiftUI sequence
+        let vertical = LiquidAppearance(layoutMode: .verticalCard)
+        let vSize = view.update(snapshot: snapshot, appearance: vertical, animated: true)
+        view.frame = CGRect(origin: .zero, size: vSize)
+        view.layoutSubtreeIfNeeded()
+
+        let glassFrame = view.subviews.first?.frame ?? .zero
+        #expect(glassFrame == CGRect(origin: .zero, size: vSize))
+        #expect(glassFrame.width > 120)
+        #expect(glassFrame.height > 120)
+
+        // Switch back to horizontal and verify again
+        let hSize2 = view.update(snapshot: snapshot, appearance: horizontal, animated: true)
+        view.frame = CGRect(origin: .zero, size: hSize2)
+        view.layoutSubtreeIfNeeded()
+        #expect(view.subviews.first?.frame == CGRect(origin: .zero, size: hSize2))
     }
 }

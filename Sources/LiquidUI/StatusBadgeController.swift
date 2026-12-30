@@ -62,6 +62,13 @@ public final class StatusBadgeController {
         let width = max(height, ceil(labelField.frame.width + padX * 2))
         let size = CGSize(width: width, height: height)
 
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(CGPoint(x: caretRect.midX, y: caretRect.midY)) })
+            ?? NSScreen.main
+            ?? NSScreen.screens.first
+        let visibleFrame = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let frame = LiquidGeometry.placePanel(size: size, caretRect: caretRect, visibleFrame: visibleFrame, gap: 6)
+
+        panel.setFrame(frame, display: true)
         glassView.frame = CGRect(origin: .zero, size: size)
         glassView.cornerRadius = height / 2.0
         glassView.contentView?.frame = CGRect(origin: .zero, size: size)
@@ -71,14 +78,6 @@ public final class StatusBadgeController {
             width: labelField.frame.width,
             height: labelField.frame.height
         )
-
-        let screen = NSScreen.screens.first(where: { $0.frame.contains(CGPoint(x: caretRect.midX, y: caretRect.midY)) })
-            ?? NSScreen.main
-            ?? NSScreen.screens.first
-        let visibleFrame = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let frame = LiquidGeometry.placePanel(size: size, caretRect: caretRect, visibleFrame: visibleFrame, gap: 6)
-
-        panel.setFrame(frame, display: true)
         if !hasOrderedFront {
             panel.orderFrontRegardless()
             hasOrderedFront = true
