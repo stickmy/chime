@@ -33,8 +33,6 @@ public final class LiquidGlassSurfaceView: NSView {
     private let opticalOverlayLayer = CALayer()
     private let tintLayer = CALayer()
     private let sheenLayer = CAGradientLayer()
-    private let bevelGlowGradient = CAGradientLayer()
-    private let bevelGlowMask = CAShapeLayer()
     private let innerRimGradient = CAGradientLayer()
     private let innerRimMask = CAShapeLayer()
     private let outerHairlineLayer = CAShapeLayer()
@@ -113,21 +111,12 @@ public final class LiquidGlassSurfaceView: NSView {
         sheenLayer.endPoint = CGPoint(x: 0.5, y: 0.0)
         opticalOverlayLayer.addSublayer(sheenLayer)
 
-        // Soft 3pt inner refraction bevel giving curved glass volume
-        bevelGlowGradient.startPoint = CGPoint(x: 0.15, y: 1.0)
-        bevelGlowGradient.endPoint = CGPoint(x: 0.85, y: 0.0)
-        bevelGlowMask.fillColor = nil
-        bevelGlowMask.strokeColor = NSColor.white.cgColor
-        bevelGlowMask.lineWidth = 3.0
-        bevelGlowGradient.mask = bevelGlowMask
-        opticalOverlayLayer.addSublayer(bevelGlowGradient)
-
-        // Crisp 1.4pt directional Fresnel specular rim
-        innerRimGradient.startPoint = CGPoint(x: 0.18, y: 1.0)
-        innerRimGradient.endPoint = CGPoint(x: 0.82, y: 0.0)
+        // Single razor-crisp 0.85pt directional specular hairline (never double-bordered)
+        innerRimGradient.startPoint = CGPoint(x: 0.20, y: 1.0)
+        innerRimGradient.endPoint = CGPoint(x: 0.80, y: 0.0)
         innerRimMask.fillColor = nil
         innerRimMask.strokeColor = NSColor.white.cgColor
-        innerRimMask.lineWidth = 1.4
+        innerRimMask.lineWidth = 0.85
         innerRimGradient.mask = innerRimMask
         opticalOverlayLayer.addSublayer(innerRimGradient)
 
@@ -214,18 +203,11 @@ public final class LiquidGlassSurfaceView: NSView {
         tintLayer.frame = rect
         sheenLayer.frame = rect
 
-        // Inner refraction bevel (inset 1.6pt)
-        bevelGlowGradient.frame = rect
-        bevelGlowMask.frame = rect
-        let bevelRect = rect.insetBy(dx: 1.6, dy: 1.6)
-        let bevelR = max(0, clampedRadius - 1.6)
-        bevelGlowMask.path = CGPath(roundedRect: bevelRect, cornerWidth: bevelR, cornerHeight: bevelR, transform: nil)
-
-        // Directional Fresnel specular rim (inset 0.7pt)
+        // Single directional specular hairline (inset 0.5pt)
         innerRimGradient.frame = rect
         innerRimMask.frame = rect
-        let innerRect = rect.insetBy(dx: 0.7, dy: 0.7)
-        let innerR = max(0, clampedRadius - 0.7)
+        let innerRect = rect.insetBy(dx: 0.5, dy: 0.5)
+        let innerR = max(0, clampedRadius - 0.5)
         innerRimMask.path = CGPath(roundedRect: innerRect, cornerWidth: innerR, cornerHeight: innerR, transform: nil)
 
         // Crisp 0.5pt outer definition hairline
@@ -269,7 +251,7 @@ public final class LiquidGlassSurfaceView: NSView {
         // Always-active crystalline blur: lower backdrop alpha in Clear avoids heavy milky frost
         backdropView.state = .active
         backdropView.material = .hudWindow
-        backdropView.alphaValue = isClear ? 0.76 : 0.90
+        backdropView.alphaValue = isClear ? 0.82 : 0.92
 
         effectiveAppearance.performAsCurrentDrawingAppearance {
             CATransaction.begin()
@@ -278,9 +260,9 @@ public final class LiquidGlassSurfaceView: NSView {
             // 1. Whisper-thin optical glaze + optional user tint
             let baseGlaze: NSColor
             if isDark {
-                baseGlaze = NSColor(white: 1.0, alpha: isClear ? 0.02 : 0.05)
+                baseGlaze = NSColor(white: 1.0, alpha: isClear ? 0.02 : 0.045)
             } else {
-                baseGlaze = NSColor(white: 1.0, alpha: isClear ? 0.07 : 0.16)
+                baseGlaze = NSColor(white: 1.0, alpha: isClear ? 0.09 : 0.17)
             }
             opticalOverlayLayer.backgroundColor = baseGlaze.cgColor
 
@@ -290,55 +272,39 @@ public final class LiquidGlassSurfaceView: NSView {
                 tintLayer.backgroundColor = NSColor.clear.cgColor
             }
 
-            // 2. Curved lens light-catch (top highlight + gentle lower caustic bounce)
+            // 2. Restrained curved lens sheen (subtle top catch, no heavy chrome band over dark apps)
             if isDark {
                 sheenLayer.colors = [
-                    NSColor(white: 1.0, alpha: isClear ? 0.18 : 0.15).cgColor,
+                    NSColor(white: 1.0, alpha: isClear ? 0.10 : 0.09).cgColor,
+                    NSColor(white: 1.0, alpha: 0.015).cgColor,
+                    NSColor(white: 1.0, alpha: 0.0).cgColor,
+                    NSColor(white: 1.0, alpha: 0.035).cgColor,
+                ]
+            } else {
+                sheenLayer.colors = [
+                    NSColor(white: 1.0, alpha: isClear ? 0.22 : 0.24).cgColor,
                     NSColor(white: 1.0, alpha: 0.03).cgColor,
                     NSColor(white: 1.0, alpha: 0.0).cgColor,
-                    NSColor(white: 1.0, alpha: 0.07).cgColor,
+                    NSColor(white: 1.0, alpha: 0.05).cgColor,
                 ]
-            } else {
-                sheenLayer.colors = [
-                    NSColor(white: 1.0, alpha: isClear ? 0.52 : 0.48).cgColor,
+            }
+            sheenLayer.locations = [0.0, 0.28, 0.76, 1.0]
+
+            // 3. Single restrained 0.85pt directional specular hairline
+            if isDark {
+                innerRimGradient.colors = [
+                    NSColor(white: 1.0, alpha: isClear ? 0.34 : 0.28).cgColor,
                     NSColor(white: 1.0, alpha: 0.08).cgColor,
-                    NSColor(white: 1.0, alpha: 0.0).cgColor,
-                    NSColor(white: 1.0, alpha: 0.18).cgColor,
+                    NSColor(white: 1.0, alpha: isClear ? 0.20 : 0.16).cgColor,
                 ]
-            }
-            sheenLayer.locations = [0.0, 0.32, 0.72, 1.0]
-
-            // 3. Soft 3pt inner refraction bevel
-            if isDark {
-                bevelGlowGradient.colors = [
+                outerHairlineLayer.strokeColor = NSColor(white: 0.0, alpha: 0.38).cgColor
+            } else {
+                innerRimGradient.colors = [
+                    NSColor(white: 1.0, alpha: 0.68).cgColor,
                     NSColor(white: 1.0, alpha: 0.16).cgColor,
-                    NSColor(white: 1.0, alpha: 0.02).cgColor,
-                    NSColor(white: 1.0, alpha: 0.09).cgColor,
+                    NSColor(white: 1.0, alpha: 0.40).cgColor,
                 ]
-            } else {
-                bevelGlowGradient.colors = [
-                    NSColor(white: 1.0, alpha: 0.42).cgColor,
-                    NSColor(white: 1.0, alpha: 0.06).cgColor,
-                    NSColor(white: 1.0, alpha: 0.24).cgColor,
-                ]
-            }
-            bevelGlowGradient.locations = [0.0, 0.5, 1.0]
-
-            // 4. Crisp 1.4pt directional Fresnel specular rim
-            if isDark {
-                innerRimGradient.colors = [
-                    NSColor(white: 1.0, alpha: isClear ? 0.58 : 0.46).cgColor,
-                    NSColor(white: 1.0, alpha: 0.11).cgColor,
-                    NSColor(white: 1.0, alpha: isClear ? 0.36 : 0.28).cgColor,
-                ]
-                outerHairlineLayer.strokeColor = NSColor(white: 0.0, alpha: 0.48).cgColor
-            } else {
-                innerRimGradient.colors = [
-                    NSColor(white: 1.0, alpha: 0.98).cgColor,
-                    NSColor(white: 1.0, alpha: 0.26).cgColor,
-                    NSColor(white: 1.0, alpha: 0.78).cgColor,
-                ]
-                outerHairlineLayer.strokeColor = NSColor(white: 0.0, alpha: 0.13).cgColor
+                outerHairlineLayer.strokeColor = NSColor(white: 0.0, alpha: 0.11).cgColor
             }
             innerRimGradient.locations = [0.0, 0.50, 1.0]
 
