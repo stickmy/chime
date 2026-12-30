@@ -229,7 +229,7 @@ struct LiquidPreviewRootView: View {
                 .clipped()
 
             VStack(spacing: 20) {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     Text("背景模拟")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
@@ -242,13 +242,14 @@ struct LiquidPreviewRootView: View {
                     .labelsHidden()
                     .frame(maxWidth: 250)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background {
-                    if model.backdrop == .desktopWallpaper {
-                        Capsule().fill(.ultraThinMaterial)
-                    }
-                }
+                .padding(.leading, 14)
+                .padding(.trailing, 7)
+                .padding(.vertical, 5)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(
+                    Capsule()
+                        .strokeBorder(isStageDark ? Color.white.opacity(0.12) : Color.black.opacity(0.08), lineWidth: 0.5)
+                )
 
                 Spacer()
 
@@ -290,11 +291,11 @@ struct LiquidPreviewRootView: View {
                 .buttonStyle(.bordered)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .background {
-                    if model.backdrop == .desktopWallpaper {
-                        Capsule().fill(.ultraThinMaterial)
-                    }
-                }
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(
+                    Capsule()
+                        .strokeBorder(isStageDark ? Color.white.opacity(0.12) : Color.black.opacity(0.08), lineWidth: 0.5)
+                )
                 .padding(.bottom, 8)
             }
             .padding(20)
