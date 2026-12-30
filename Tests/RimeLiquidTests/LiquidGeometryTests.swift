@@ -187,5 +187,31 @@ struct LiquidGeometryTests {
         _ = view.update(snapshot: CompositionSnapshot(preedit: nil, commitPreview: "是", page: page1), appearance: .default, animated: false)
         view.handleClick(at: CGPoint(x: prevRect.midX, y: prevRect.midY))
         #expect(spy.pageRequests == [false, true])
+
+        // End-to-end CandidateFloatingPanel.sendEvent test with 24pt shadowMargin offset
+        let controller = CandidatePanelController(appearance: .default)
+        let panelSpy = SpyDelegate()
+        controller.interactionDelegate = panelSpy
+        controller.show(snapshot: snapshot0, at: CGRect(x: 400, y: 500, width: 2, height: 20))
+        let panelLayout = try #require(controller.debugContentView.debugCurrentLayout)
+        let panelNext = try #require(panelLayout.nextPageRect)
+        let margin = LiquidGlassSurfaceView.shadowMargin
+        let clickInWindow = CGPoint(x: margin + panelNext.midX, y: margin + panelNext.midY)
+        let clickEvent = try #require(
+            NSEvent.mouseEvent(
+                with: .leftMouseDown,
+                location: clickInWindow,
+                modifierFlags: [],
+                timestamp: 0,
+                windowNumber: controller.debugPanel.windowNumber,
+                context: nil,
+                eventNumber: 1,
+                clickCount: 1,
+                pressure: 1.0
+            )
+        )
+        controller.debugPanel.sendEvent(clickEvent)
+        #expect(panelSpy.pageRequests == [false])
+        controller.hide(immediate: true)
     }
 }

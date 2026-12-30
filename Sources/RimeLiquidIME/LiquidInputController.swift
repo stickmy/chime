@@ -301,6 +301,11 @@ final class LiquidInputController: IMKInputController, CandidatePanelInteraction
         let coordinator = IMECoordinator.shared
 
         if result.snapshot.isComposing {
+            // Re-assert delegate ownership on every composing frame so IMK controller transitions
+            // across fields can never leave the shared floating panel pointing at a stale delegate.
+            coordinator.activeController = self
+            coordinator.candidatePanel.interactionDelegate = self
+
             if coordinator.appearance.showInlinePreedit, let preedit = result.snapshot.preedit {
                 updateMarkedText(preedit, client: client)
             } else {
@@ -336,8 +341,9 @@ final class LiquidInputController: IMKInputController, CandidatePanelInteraction
 
     func candidatePanelDidRequestPageChange(backward: Bool) {
         guard let session else { return }
+        let prevPage = session.snapshot().page?.pageNumber
         let result = session.changePage(backward: backward)
-        if result.handled {
+        if result.handled || result.snapshot.page?.pageNumber != prevPage {
             applyProcessResult(result, client: currentClient)
         }
     }

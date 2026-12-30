@@ -1,6 +1,29 @@
 import AppKit
 import RimeEngine
 
+/// Borderless non-activating `NSPanel` subclass that routes pointer clicks, hover moves, and
+/// scroll events directly from `sendEvent(_:)` so clicks work reliably even while the IME
+/// runs as an inactive `LSUIElement` / `.accessory` background process.
+@MainActor
+internal final class CandidateFloatingPanel: NSPanel {
+    var onPointerEvent: ((NSEvent) -> Bool)?
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown, .mouseMoved, .scrollWheel:
+            if onPointerEvent?(event) == true {
+                return
+            }
+        default:
+            break
+        }
+        super.sendEvent(event)
+    }
+}
+
 /// Manages the non-activating floating `NSPanel` hosting `CandidatePanelView`.
 ///
 /// Incorporates macOS 26+ IME lessons:
@@ -9,7 +32,7 @@ import RimeEngine
 /// - Anchors reliably across multi-monitor setups with bottom→top cursor flip and screen clamping.
 @MainActor
 public final class CandidatePanelController {
-    private let panel: NSPanel
+    private let panel: CandidateFloatingPanel
     private let hostView = NSView()
     private let contentView = CandidatePanelView(blendingMode: .behindWindow)
     private var hasOrderedFront = false
@@ -26,7 +49,7 @@ public final class CandidatePanelController {
         self.appearance = appearance
 
         let styleMask: NSWindow.StyleMask = [.borderless, .nonactivatingPanel]
-        let p = NSPanel(
+        let p = CandidateFloatingPanel(
             contentRect: NSRect(x: -10000, y: -10000, width: 248, height: 90),
             styleMask: styleMask,
             backing: .buffered,
@@ -55,8 +78,37 @@ public final class CandidatePanelController {
         p.contentView = hostView
 
         self.panel = p
+        p.onPointerEvent = { [weak self] event in
+            self?.routePanelPointerEvent(event) ?? false
+        }
         syncSystemAppearance()
     }
+
+    private func routePanelPointerEvent(_ event: NSEvent) -> Bool {
+        let localPoint = contentView.convert(event.locationInWindow, from: nil)
+        switch event.type {
+        case .leftMouseDown:
+            guard contentView.bounds.contains(localPoint) else { return false }
+            contentView.handleClick(at: localPoint)
+            return true
+        case .mouseMoved:
+            if contentView.bounds.contains(localPoint) {
+                contentView.handleMouseMoved(at: localPoint)
+            } else {
+                contentView.clearHoverState()
+            }
+            return true
+        case .scrollWheel:
+            guard contentView.bounds.contains(localPoint) else { return false }
+            contentView.handleScrollWheel(event)
+            return true
+        default:
+            return false
+        }
+    }
+
+    internal var debugPanel: CandidateFloatingPanel { panel }
+    internal var debugContentView: CandidatePanelView { contentView }
 
     /// Refresh the floating panel's concrete appearance against user preference & live macOS Dark Mode.
     public func syncSystemAppearance() {

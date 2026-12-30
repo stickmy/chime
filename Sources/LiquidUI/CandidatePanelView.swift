@@ -350,8 +350,12 @@ public final class CandidatePanelView: NSView {
     }
 
     public override func mouseMoved(with event: NSEvent) {
-        guard let layout = currentLayout else { return }
         let pt = convert(event.locationInWindow, from: nil)
+        handleMouseMoved(at: pt)
+    }
+
+    internal func handleMouseMoved(at pt: CGPoint) {
+        guard let layout = currentLayout else { return }
         let highlightedIdx = snapshot.page?.highlightedIndex
 
         if let prev = layout.prevPageRect, prev.contains(pt), snapshot.page?.hasPreviousPage == true {
@@ -391,6 +395,10 @@ public final class CandidatePanelView: NSView {
     }
 
     public override func mouseExited(with event: NSEvent) {
+        clearHoverState()
+    }
+
+    internal func clearHoverState() {
         hoveredCandidateIndex = nil
         hoveredPaging = .none
         updateHoverPill(to: nil, radius: 8)
@@ -423,6 +431,10 @@ public final class CandidatePanelView: NSView {
     }
 
     public override func scrollWheel(with event: NSEvent) {
+        handleScrollWheel(event)
+    }
+
+    internal func handleScrollWheel(_ event: NSEvent) {
         let delta = abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX)
             ? event.scrollingDeltaY
             : event.scrollingDeltaX
@@ -500,6 +512,16 @@ private final class CandidateForegroundView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let layout, let fonts else { return }
         let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+
+        // Paint a visually imperceptible 1% alpha fill strictly inside the capsule path so macOS
+        // WindowServer includes the entire capsule interior (including the 24x24pt paging hit
+        // targets) in the clickable window shape while keeping the 24pt shadow margin click-through.
+        NSColor(white: isDark ? 0.0 : 1.0, alpha: 0.01).setFill()
+        NSBezierPath(
+            roundedRect: bounds,
+            xRadius: layout.outerCornerRadius,
+            yRadius: layout.outerCornerRadius
+        ).fill()
 
         // Draw optional preedit bar + whisper hairline divider
         if let preeditFrame = layout.preeditFrame, let preedit = snapshot.preedit, !preedit.isEmpty {
