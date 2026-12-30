@@ -259,6 +259,13 @@ final class LiquidInputController: IMKInputController, CandidatePanelInteraction
     private func handleKeyDown(_ event: NSEvent, session: RimeSession, client: Any?) -> Bool {
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
 
+        // Control + Option + ` triggers Rime redeploy (matching Squirrel's ⌃⌥` shortcut)
+        if mods == [.control, .option],
+           event.keyCode == 50 || event.charactersIgnoringModifiers == "`" {
+            RimeRuntime.shared.deploy()
+            return true
+        }
+
         // Never intercept Command shortcuts (Cmd+C, Cmd+V, Cmd+K, etc.)
         if mods.contains(.command) {
             return false
@@ -407,29 +414,32 @@ final class LiquidInputController: IMKInputController, CandidatePanelInteraction
     private func buildInputMenu() -> NSMenu {
         let menu = NSMenu(title: "Rime Liquid")
 
-        let deployItem = NSMenuItem(title: "部署配置 (Deploy)", action: #selector(menuDeploy(_:)), keyEquivalent: "")
+        let deployItem = NSMenuItem(title: "重新部署", action: #selector(menuDeploy(_:)), keyEquivalent: "`")
+        deployItem.keyEquivalentModifierMask = [.control, .option]
         deployItem.target = self
         menu.addItem(deployItem)
 
-        let syncItem = NSMenuItem(title: "同步用户词典 (Sync)", action: #selector(menuSync(_:)), keyEquivalent: "")
+        let syncItem = NSMenuItem(title: "同步用户数据", action: #selector(menuSync(_:)), keyEquivalent: "")
         syncItem.target = self
         menu.addItem(syncItem)
 
+        let logsItem = NSMenuItem(title: "日志…", action: #selector(menuOpenLogs(_:)), keyEquivalent: "")
+        logsItem.target = self
+        menu.addItem(logsItem)
+
+        let userConfigItem = NSMenuItem(title: "用户设定…", action: #selector(menuOpenRimeDir(_:)), keyEquivalent: "")
+        userConfigItem.target = self
+        menu.addItem(userConfigItem)
+
+        let appearanceItem = NSMenuItem(title: "外观设置…", action: #selector(menuOpenAppearance(_:)), keyEquivalent: "")
+        appearanceItem.target = self
+        menu.addItem(appearanceItem)
+
         menu.addItem(.separator())
 
-        let openConfigItem = NSMenuItem(title: "打开 Rime 配置目录…", action: #selector(menuOpenRimeDir(_:)), keyEquivalent: "")
-        openConfigItem.target = self
-        menu.addItem(openConfigItem)
-
-        let openPreviewItem = NSMenuItem(title: "外观与 Liquid Glass 设置…", action: #selector(menuOpenAppearance(_:)), keyEquivalent: "")
-        openPreviewItem.target = self
-        menu.addItem(openPreviewItem)
-
-        menu.addItem(.separator())
-
-        let versionItem = NSMenuItem(title: "Rime Liquid · librime \(RimeRuntime.shared.librimeVersion)", action: nil, keyEquivalent: "")
-        versionItem.isEnabled = false
-        menu.addItem(versionItem)
+        let customPhraseItem = NSMenuItem(title: "编辑自定义短语…", action: #selector(menuEditCustomPhrase(_:)), keyEquivalent: "")
+        customPhraseItem.target = self
+        menu.addItem(customPhraseItem)
 
         return menu
     }
@@ -439,12 +449,43 @@ final class LiquidInputController: IMKInputController, CandidatePanelInteraction
     }
 
     @objc private func menuSync(_ sender: Any?) {
-        _ = RimeRuntime.shared.syncUserData()
+        let ok = RimeRuntime.shared.syncUserData()
+        let coordinator = IMECoordinator.shared
+        coordinator.statusBadge.show(
+            message: ok ? "同步完成" : "同步失败",
+            near: coordinator.fallbackCaretRect(),
+            duration: 1.2
+        )
+    }
+
+    @objc private func menuOpenLogs(_ sender: Any?) {
+        let dir = RimeRuntime.shared.logDirectoryURL
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(dir)
     }
 
     @objc private func menuOpenRimeDir(_ sender: Any?) {
-        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Rime")
+        let dir = RimeRuntime.shared.userDataDirectoryURL
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         NSWorkspace.shared.open(dir)
+    }
+
+    @objc private func menuEditCustomPhrase(_ sender: Any?) {
+        let dir = RimeRuntime.shared.userDataDirectoryURL
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fileURL = dir.appendingPathComponent("custom_phrase.txt")
+        if !FileManager.default.fileExists(atPath: fileURL.path) {
+            let template = """
+            # Rime table
+            # coding: utf-8
+            #@/db_name  custom_phrase.txt
+            #@/db_type  tabledb
+            #
+            # 格式：词条<Tab>编码<Tab>权重（可选）
+            """
+            try? template.write(to: fileURL, atomically: true, encoding: .utf8)
+        }
+        NSWorkspace.shared.open(fileURL)
     }
 
     @objc private func menuOpenAppearance(_ sender: Any?) {

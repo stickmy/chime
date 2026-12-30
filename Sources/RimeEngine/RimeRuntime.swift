@@ -67,6 +67,16 @@ public final class RimeRuntime: @unchecked Sendable {
         lock.withLock { api }
     }
 
+    /// Active Rime user data directory (`~/Library/Rime` by default).
+    public var userDataDirectoryURL: URL {
+        lock.withLock { config?.userDataDir ?? RimeRuntimeConfig.standard().userDataDir }
+    }
+
+    /// Active Rime log directory.
+    public var logDirectoryURL: URL {
+        lock.withLock { config?.logDir ?? RimeRuntimeConfig.standard().logDir }
+    }
+
     /// Current librime semantic version string (e.g. "1.19.0").
     public var librimeVersion: String {
         guard let api = rime_get_api(), let cstr = api.pointee.get_version?() else {
