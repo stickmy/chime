@@ -142,6 +142,7 @@ struct LiquidPreviewRootView: View {
     private var stagePane: some View {
         ZStack {
             backdropLayer
+                .clipped()
 
             VStack(spacing: 22) {
                 Picker("背景场景", selection: $model.backdrop) {
@@ -232,31 +233,65 @@ struct LiquidPreviewRootView: View {
                 }
             )
         case .lightDoc:
-            Color(red: 0.985, green: 0.982, blue: 0.972)
-                .overlay(
+            Color(red: 0.985, green: 0.982, blue: 0.974)
+                .overlay(alignment: .topLeading) {
                     VStack(alignment: .leading, spacing: 14) {
-                        ForEach(0..<10, id: \.self) { idx in
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(Color.black.opacity(idx % 3 == 0 ? 0.10 : 0.055))
-                                .frame(width: CGFloat(240 + (idx * 47) % 180), height: 9)
-                        }
+                        Text("关于克制与通透")
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(Color.black.opacity(0.28))
+
+                        Text("优秀的输入法应当像一层空气：当思路流动时，候选栏轻盈浮现于光标之下，不喧宾夺主，也不遮挡上下文的阅读节奏。")
+                            .font(.system(size: 14.5))
+                            .lineSpacing(7)
+                            .foregroundStyle(Color.black.opacity(0.20))
+
+                        Spacer().frame(height: 54)
+
+                        Text("在 macOS 26 的 Liquid Glass 材质下，折射、边缘高光与同心圆角共同构成了柔和的空间层次。即便叠加在密排文档之上，文字依然清晰易读。")
+                            .font(.system(size: 14.5))
+                            .lineSpacing(7)
+                            .foregroundStyle(Color.black.opacity(0.20))
+
+                        Text("每一次敲击都有恰到好处的阻尼与反馈。")
+                            .font(.system(size: 14.5))
+                            .foregroundStyle(Color.black.opacity(0.16))
                     }
-                    .padding(44),
-                    alignment: .topLeading
-                )
+                    .frame(maxWidth: 440, alignment: .leading)
+                    .padding(.top, 82)
+                    .padding(.horizontal, 44)
+                }
         case .darkEditor:
-            Color(red: 0.09, green: 0.095, blue: 0.12)
-                .overlay(
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(0..<10, id: \.self) { idx in
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(Color.white.opacity(idx % 3 == 0 ? 0.11 : 0.06))
-                                .frame(width: CGFloat(210 + (idx * 61) % 200), height: 9)
-                        }
+            Color(red: 0.095, green: 0.10, blue: 0.125)
+                .overlay(alignment: .topLeading) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        codeLine(1, [("import ", .purple), ("AppKit", .cyan)])
+                        codeLine(2, [("", .clear)])
+                        codeLine(3, [("final class ", .purple), ("CandidatePanelView", .mint), (": ", .white), ("NSView", .cyan), (" {", .white)])
+                        codeLine(4, [("    private let ", .purple), ("glassView", .white), (" = ", .white), ("NSGlassEffectView", .cyan), ("()", .white)])
+                        codeLine(5, [("    private let ", .purple), ("springDamping", .white), (": ", .white), ("CGFloat", .cyan), (" = ", .white), ("34.0", .orange)])
+                        codeLine(6, [("", .clear)])
+                        codeLine(7, [("    // 同心圆角：R_outer = R_inner + inset", .gray)])
+                        codeLine(8, [("    func ", .purple), ("update", .blue), ("(snapshot: ", .white), ("CompositionSnapshot", .cyan), (") {", .white)])
+                        codeLine(9, [("        glassView.cornerRadius = layout.outerCornerRadius", .white)])
+                        codeLine(10, [("        applyHighlightPill(animated: ", .white), ("true", .orange), (")", .white)])
+                        codeLine(11, [("    }", .white)])
+                        codeLine(12, [("}", .white)])
                     }
-                    .padding(44),
-                    alignment: .topLeading
-                )
+                    .font(.system(size: 12.5, design: .monospaced))
+                    .opacity(0.42)
+                    .padding(.top, 82)
+                    .padding(.horizontal, 36)
+                }
+        }
+    }
+
+    private func codeLine(_ number: Int, _ tokens: [(String, Color)]) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(String(format: "%2d  ", number))
+                .foregroundStyle(Color.white.opacity(0.28))
+            ForEach(Array(tokens.enumerated()), id: \.offset) { _, token in
+                Text(token.0).foregroundStyle(token.1)
+            }
         }
     }
 
