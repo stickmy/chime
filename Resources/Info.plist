@@ -85,17 +85,5 @@
     </dict>
     <key>TISInputSourceID</key>
     <string>com.shiki.inputmethod.RimeLiquid</string>
-    <key>TISIntendedLanguage</key>
-    <string>zh-Hans</string>
-    <key>tsInputMethodAlternateIconFileKey</key>
-    <string>menu-icon.pdf</string>
-    <key>tsInputMethodCharacterRepertoireKey</key>
-    <array>
-        <string>Hans</string>
-        <string>Hant</string>
-        <string>Latn</string>
-    </array>
-    <key>tsInputMethodIconFileKey</key>
-    <string>menu-icon.pdf</string>
 </dict>
 </plist>

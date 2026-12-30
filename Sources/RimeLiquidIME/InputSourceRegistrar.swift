@@ -22,13 +22,27 @@ enum InputSourceRegistrar {
             return false
         }
 
+        // Enable parent input method container(s) FIRST, then selectable input mode(s),
+        // because TIS requires the parent container enabled before child modes become selectable.
+        let ordered = list.sorted { lhs, rhs in
+            let lIsMode = isInputMode(lhs)
+            let rIsMode = isInputMode(rhs)
+            return !lIsMode && rIsMode
+        }
+
         var enabledAny = false
-        for source in list {
+        for source in ordered {
             let status = TISEnableInputSource(source)
             if status == noErr {
                 enabledAny = true
             }
         }
         return enabledAny
+    }
+
+    private static func isInputMode(_ source: TISInputSource) -> Bool {
+        guard let ptr = TISGetInputSourceProperty(source, kTISPropertyInputSourceType) else { return false }
+        let type = Unmanaged<AnyObject>.fromOpaque(ptr).takeUnretainedValue() as? String
+        return type == (kTISTypeKeyboardInputMode as String)
     }
 }
