@@ -214,4 +214,43 @@ struct LiquidGeometryTests {
         #expect(panelSpy.pageRequests == [false])
         controller.hide(immediate: true)
     }
+
+    @Test("Hover pill clears cleanly when leaving paging button or when paging resizes the panel")
+    @MainActor
+    func hoverPillClearsOnPagingResizeAndLeave() throws {
+        let shortCandidates = [
+            Candidate(index: 0, label: "1", text: "是"),
+            Candidate(index: 1, label: "2", text: "时"),
+            Candidate(index: 2, label: "3", text: "使"),
+        ]
+        let wideCandidates = [
+            Candidate(index: 0, label: "1", text: "黄淮海"),
+            Candidate(index: 1, label: "2", text: "合欢花"),
+            Candidate(index: 2, label: "3", text: "好和坏"),
+        ]
+        let page0 = CandidatePage(pageNumber: 0, pageSize: 3, isLastPage: false, highlightedIndex: 0, candidates: shortCandidates)
+        let page1 = CandidatePage(pageNumber: 1, pageSize: 3, isLastPage: false, highlightedIndex: 0, candidates: wideCandidates)
+
+        let view = CandidatePanelView(frame: .zero)
+        let size0 = view.update(snapshot: CompositionSnapshot(preedit: nil, commitPreview: "是", page: page0), appearance: .default, animated: false)
+        view.frame = CGRect(origin: .zero, size: size0)
+        let layout0 = try #require(view.debugCurrentLayout)
+        let next0 = try #require(layout0.nextPageRect)
+
+        // Hover over '>' button shows hover pill at nextPageRect
+        view.handleMouseMoved(at: CGPoint(x: next0.midX, y: next0.midY))
+        #expect(view.debugHoverPillOpacity == 1)
+        #expect(view.debugHoverPillFrame == next0)
+
+        // Moving off '>' into empty divider/margin space must clear hover pill immediately
+        view.handleMouseMoved(at: CGPoint(x: 2, y: 2))
+        #expect(view.debugHoverPillOpacity == 0)
+
+        // Hover '>' again, then switch to wider Page 1 -> stale hover pill at old next0 must be cleared
+        view.handleMouseMoved(at: CGPoint(x: next0.midX, y: next0.midY))
+        #expect(view.debugHoverPillOpacity == 1)
+        let size1 = view.update(snapshot: CompositionSnapshot(preedit: nil, commitPreview: "黄淮海", page: page1), appearance: .default, animated: false)
+        view.frame = CGRect(origin: .zero, size: size1)
+        #expect(view.debugHoverPillOpacity == 0)
+    }
 }

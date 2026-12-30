@@ -190,11 +190,9 @@ public final class CandidatePanelView: NSView {
             CATransaction.commit()
         }
 
-        // Clear stale hover if hovered index no longer exists
-        if let hovered = hoveredCandidateIndex, !layout.items.contains(where: { $0.index == hovered }) {
-            hoveredCandidateIndex = nil
-            updateHoverPill(to: nil, radius: layout.highlightCornerRadius)
-        }
+        // Always clear stale hover pill & paging hover state across layout/page changes;
+        // CandidatePanelController.show() immediately re-syncs against the live cursor after framing.
+        clearHoverState()
 
         foregroundView.configure(
             snapshot: snapshot,
@@ -376,16 +374,18 @@ public final class CandidatePanelView: NSView {
         if hoveredPaging != .none {
             hoveredPaging = .none
             foregroundView.setPagingHover(prev: false, next: false)
+            updateHoverPill(to: nil, radius: layout.highlightCornerRadius)
         }
 
         if let hit = layout.items.first(where: { $0.frame.contains(pt) }) {
-            if hoveredCandidateIndex != hit.index {
-                hoveredCandidateIndex = hit.index
-                if hit.index != highlightedIdx {
-                    updateHoverPill(to: hit.frame, radius: layout.highlightCornerRadius)
-                } else {
-                    updateHoverPill(to: nil, radius: layout.highlightCornerRadius)
-                }
+            let changed = hoveredCandidateIndex != hit.index
+            hoveredCandidateIndex = hit.index
+            if hit.index != highlightedIdx {
+                updateHoverPill(to: hit.frame, radius: layout.highlightCornerRadius)
+            } else {
+                updateHoverPill(to: nil, radius: layout.highlightCornerRadius)
+            }
+            if changed {
                 interactionDelegate?.candidatePanelDidHover(index: hit.index)
             }
         } else if hoveredCandidateIndex != nil {
@@ -403,6 +403,29 @@ public final class CandidatePanelView: NSView {
         hoveredPaging = .none
         updateHoverPill(to: nil, radius: 8)
         foregroundView.setPagingHover(prev: false, next: false)
+    }
+
+    /// Re-evaluates hover highlight against the live screen cursor after the panel resizes or moves.
+    internal func syncHoverToCurrentCursor() {
+        guard let window else {
+            clearHoverState()
+            return
+        }
+        let winPt = window.convertPoint(fromScreen: NSEvent.mouseLocation)
+        let localPt = convert(winPt, from: nil)
+        if bounds.contains(localPt) {
+            handleMouseMoved(at: localPt)
+        } else {
+            clearHoverState()
+        }
+    }
+
+    internal var debugHoverPillOpacity: Float {
+        hoverPillLayer.opacity
+    }
+
+    internal var debugHoverPillFrame: CGRect {
+        hoverPillLayer.frame
     }
 
     public override func mouseDown(with event: NSEvent) {

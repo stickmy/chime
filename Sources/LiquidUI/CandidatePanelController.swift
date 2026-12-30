@@ -148,6 +148,7 @@ public final class CandidatePanelController {
         hostView.frame = CGRect(origin: .zero, size: windowFrame.size)
         contentView.frame = CGRect(x: margin, y: margin, width: panelSize.width, height: panelSize.height)
         panel.ignoresMouseEvents = false
+        contentView.syncHoverToCurrentCursor()
 
         if !hasOrderedFront {
             panel.orderFrontRegardless()
@@ -171,6 +172,7 @@ public final class CandidatePanelController {
         guard isVisible || panel.alphaValue > 0 else { return }
         isVisible = false
         panel.ignoresMouseEvents = true
+        contentView.clearHoverState()
 
         if immediate {
             panel.alphaValue = 0
