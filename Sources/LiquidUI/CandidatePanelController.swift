@@ -11,7 +11,7 @@ import RimeEngine
 public final class CandidatePanelController {
     private let panel: NSPanel
     private let hostView = NSView()
-    private let contentView = CandidatePanelView()
+    private let contentView = CandidatePanelView(blendingMode: .behindWindow)
     private var hasOrderedFront = false
     private var isVisible = false
 

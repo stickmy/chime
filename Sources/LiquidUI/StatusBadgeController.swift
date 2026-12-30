@@ -6,7 +6,7 @@ import AppKit
 public final class StatusBadgeController {
     private let panel: NSPanel
     private let hostView = NSView()
-    private let glassView = LiquidGlassSurfaceView()
+    private let glassView = LiquidGlassSurfaceView(blendingMode: .behindWindow)
     private let labelField = NSTextField(labelWithString: "")
     private var dismissWorkItem: DispatchWorkItem?
     private var hasOrderedFront = false

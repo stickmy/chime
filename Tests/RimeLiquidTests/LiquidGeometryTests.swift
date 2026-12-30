@@ -114,19 +114,19 @@ struct LiquidGeometryTests {
         #expect(view.subviews.first?.frame == CGRect(origin: .zero, size: hSize2))
     }
 
-    @Test("LiquidGlassSurfaceView mounts native NSGlassEffectView with unclipped shadow host")
+    @Test("LiquidGlassSurfaceView enforces always-active crystalline blur for non-activating IME panels")
     @MainActor
-    func nativeGlassSurfaceInvariant() {
-        let surface = LiquidGlassSurfaceView()
+    func alwaysActiveGlassSurfaceInvariant() {
+        let surface = LiquidGlassSurfaceView(blendingMode: .behindWindow)
         surface.frame = CGRect(x: 0, y: 0, width: 300, height: 44)
         surface.configure(cornerRadius: 22, glassStyle: .clear, tintPreset: .adaptive)
         surface.layoutSubtreeIfNeeded()
 
-        let glassViews = surface.subviews.compactMap { $0 as? NSGlassEffectView }
-        #expect(glassViews.count == 1)
-        #expect(glassViews.first?.style == .clear)
-        #expect(glassViews.first?.cornerRadius == 22)
-        #expect(glassViews.first?.frame == surface.bounds)
-        #expect(glassViews.first?.contentView === surface.contentView)
+        let effectViews = surface.subviews.compactMap { $0 as? NSVisualEffectView }
+        #expect(effectViews.count == 1)
+        #expect(effectViews.first?.state == .active)
+        #expect(effectViews.first?.blendingMode == .behindWindow)
+        #expect(effectViews.first?.frame == surface.bounds)
+        #expect((effectViews.first?.alphaValue ?? 1.0) < 0.85)
     }
 }

@@ -41,14 +41,17 @@ public final class CandidatePanelView: NSView {
         case none, prev, next
     }
 
-    public override init(frame frameRect: NSRect = .zero) {
-        self.glassView = LiquidGlassSurfaceView()
+    public init(
+        frame frameRect: NSRect = .zero,
+        blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
+    ) {
+        self.glassView = LiquidGlassSurfaceView(blendingMode: blendingMode)
         super.init(frame: frameRect)
         setupHierarchy()
     }
 
     public required init?(coder: NSCoder) {
-        self.glassView = LiquidGlassSurfaceView()
+        self.glassView = LiquidGlassSurfaceView(blendingMode: .behindWindow)
         super.init(coder: coder)
         setupHierarchy()
     }

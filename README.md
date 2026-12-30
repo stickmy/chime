@@ -1,10 +1,10 @@
 # Rime Liquid
 
-面向 **macOS 26+** 原生打造的 **Liquid Glass** 风格 Rime 输入法客户端（纯 Swift 6 + 原生 `NSGlassEffectView` + `librime 1.19`）。
+面向 **macOS 26+** 原生打造的 **Liquid Glass** 风格 Rime 输入法客户端（纯 Swift 6 + 常亮液态玻璃引擎 + `librime 1.19`）。
 
 ## 设计理念
 
-- **真原生 Liquid Glass 光学表面（`LiquidGlassSurfaceView`）**：直接基于 macOS 26+ `NSGlassEffectView`（`.regular` / `.clear` + macOS 27+ `effectIsInteractive`）由 WindowServer GPU 实时执行透镜折射与边缘高光渲染；搭配奇偶（`evenOdd`）内部挖空双阶段悬浮投影与 `NSPanel` 四周 `24pt` 透明外扩画布，在纯白底与深色背景上均具备立体悬浮厚度且不污染玻璃通透度。
+- **常亮液态玻璃光学引擎（`LiquidGlassSurfaceView`）**：专为非激活态 `.nonactivatingPanel` 打造（避开 `NSGlassEffectView` 在非激活面板下的灰白哑光降级与跨明暗可读性问题），以高透常亮实时背景采样（`NSVisualEffectView(state: .active)`）为基底，叠加 3pt 内折射斜角、1.4pt 方向性菲涅尔高光边、曲面顶部光泽与不污染玻璃内部的奇偶挖空双阶段悬浮投影。
 - **同心胶囊几何（Concentric Geometry）**：严格保持 `R_outer = R_inner + inset` 的同心圆角关系，内置 `CASpringAnimation` 可打断弹簧高亮胶囊，高速盲打无延迟、切换顺滑自然。
 - **零侵入复用 `~/Library/Rime`**：直接衔接本机已有的雾凇拼音（`rime_ice`）、Lua 插件、八股文语言模型与用户词库，不重复造 Rime 内核轮子。
 - **macOS 26+ `InputMethodKit` 细节打磨**：
