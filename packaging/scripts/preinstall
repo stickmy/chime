@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Stop running Chime / RimeLiquidIME processes gracefully before upgrading
+pkill -x RimeLiquidIME 2>/dev/null || true
+pkill -x LiquidPreview 2>/dev/null || true
+sleep 0.3
+
+exit 0

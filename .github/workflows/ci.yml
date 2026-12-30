@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache librime
+        uses: actions/cache@v4
+        with:
+          path: Vendor/librime
+          key: librime-1.19.0-macos-universal
+
+      - name: Fetch librime
+        run: ./scripts/fetch-librime.sh
+
+      - name: Lint property lists
+        run: |
+          plutil -lint Resources/Info.plist Resources/Preferences-Info.plist Resources/Chime.entitlements
+          plutil -lint Resources/zh-Hans.lproj/InfoPlist.strings Resources/en.lproj/InfoPlist.strings
+
+      - name: Run unit & integration tests
+        run: swift test
+
+      - name: Verify Universal Release build (ad-hoc)
+        run: ./scripts/build-app.sh --release --universal --app-name Chime --skip-rime-data

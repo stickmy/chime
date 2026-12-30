@@ -3,7 +3,7 @@ import Testing
 @testable import LiquidUI
 @testable import RimeEngine
 
-@Suite("RimeEngine Integration")
+@Suite("RimeEngine Integration", .serialized)
 struct RimeEngineTests {
     @Test("Links against librime 1.19+ and reports version string")
     func reportsLibrimeVersion() {
@@ -36,6 +36,42 @@ struct RimeEngineTests {
         #expect(toggledBack == initialAscii)
         #expect(session.isAsciiMode == initialAscii)
         #expect(session.snapshot().isComposing == false)
+    }
+
+    @Test("Zero-setup bundled rime-ice shared data composes Chinese in an empty user directory")
+    func zeroSetupBundledRimeIceColdStart() throws {
+        // Locate Vendor/rime-ice relative to package root; skip gracefully if not fetched yet
+        let packageRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let bundledShared = packageRoot.appendingPathComponent("Vendor/rime-ice", isDirectory: true)
+        guard FileManager.default.fileExists(atPath: bundledShared.appendingPathComponent("default.yaml").path) else {
+            return
+        }
+
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("chime-coldstart-test-\(UUID().uuidString)", isDirectory: true)
+        let emptyUserDir = tmp.appendingPathComponent("user", isDirectory: true)
+        let logDir = tmp.appendingPathComponent("logs", isDirectory: true)
+        defer {
+            RimeRuntime.shared.shutdown()
+            try? FileManager.default.removeItem(at: tmp)
+        }
+
+        let config = RimeRuntimeConfig(sharedDataDir: bundledShared, userDataDir: emptyUserDir, logDir: logDir)
+        RimeRuntime.shared.start(config: config, waitForMaintenance: true)
+
+        let session = try #require(RimeRuntime.shared.createSession())
+        session.setAsciiMode(false)
+        for ch in "nihao" {
+            let key = RimeKeyEvent(keycode: Int32(ch.asciiValue!), modifiers: [])
+            _ = session.processKey(key)
+        }
+        let snap = session.snapshot()
+        #expect(snap.isComposing == true)
+        let texts = snap.page?.candidates.map(\.text) ?? []
+        #expect(texts.contains("你好"))
     }
 
     @Test("LiquidAppearance encodes, decodes, and ignores legacy glassStyle keys cleanly")

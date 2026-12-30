@@ -2,5 +2,6 @@
 .swiftpm/
 dist/
 Vendor/librime/
+Vendor/rime-ice/
 *.xcodeproj
 .DS_Store

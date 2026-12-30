@@ -1,67 +1,37 @@
-# Rime Liquid
+# 清韵 · Chime
 
-面向 **macOS 26+** 原生打造的 **Liquid Glass** 风格 Rime 输入法客户端（纯 Swift 6 + 常亮液态玻璃引擎 + `librime 1.19`）。
+面向 **macOS 26 (Tahoe)+** 原生打造的 **Liquid Glass** 中州韵（Rime）中文输入法。
 
-## 设计理念
+## 特性
 
-- **常亮液态玻璃光学引擎（`LiquidGlassSurfaceView`）**：专为非激活态 `.nonactivatingPanel` 打造（避开 `NSGlassEffectView` 在非激活面板下的灰白哑光降级与跨明暗可读性问题），以高透常亮实时背景采样（`NSVisualEffectView(state: .active)`）为基底，叠加 3pt 内折射斜角、1.4pt 方向性菲涅尔高光边、曲面顶部光泽与不污染玻璃内部的奇偶挖空双阶段悬浮投影。
-- **同心胶囊几何（Concentric Geometry）**：严格保持 `R_outer = R_inner + inset` 的同心圆角关系，内置 `CASpringAnimation` 可打断弹簧高亮胶囊，高速盲打无延迟、切换顺滑自然。
-- **零侵入复用 `~/Library/Rime`**：直接衔接本机已有的雾凇拼音（`rime_ice`）、Lua 插件、八股文语言模型与用户词库，不重复造 Rime 内核轮子。
-- **macOS 26+ `InputMethodKit` 细节打磨**：
-  - 候选面板常驻窗口级并仅切换 `alphaValue` 与 `ignoresMouseEvents`，规避 macOS 26+ 反复 `orderOut` 触发的 CoreSpotlight 抖动；
-  - 无边框 `NSPanel` 自带 `24pt` 透明外扩画布，完整保留悬浮投影不被窗口边缘裁切；
-  - 空闲态回车与控制键守护（不触发多余 `setMarkedText("")`）；
-  - 退化光标矩形（Electron / Terminal / Spotlight）安全回退；
-  - 透明通道单色模板菜单栏图标，杜绝 macOS 26+ 切换 HUD 的白底色块。
+- **原生 Liquid Glass 光学质感**：常亮通透的悬浮胶囊/竖排卡片候选栏，自动遵循系统深浅色切换与「降低透明度 / 增强对比度」辅助功能设置，弹性高亮滑块与同心圆角排版。
+- **开箱即用，零 Rime 前置依赖**：安装包内置完整 [雾凇拼音 (rime-ice)](https://github.com/iDvel/rime-ice) 词库、双拼方案与 Lua/Octagram/Predict 插件，双击 DMG 内安装包即可直接打字；如果你本机已有 `~/Library/Rime` 配置与用户词典，清韵会自动无损沿用。
+- **原生外观设置**：支持实时桌面壁纸/浅色文档/深色代码预览，自定义横/竖布局、外观极性、色温、高亮风格、字号与间距并热同步生效。
+- **纯 Swift 6 + AppKit / SwiftUI 原生实现**：基于 `InputMethodKit` 与 `librime 1.19.0` 通用二进制（Apple Silicon & Intel），零第三方 UI 运行时依赖。
 
-## 模块结构
+## 安装
 
-```text
-Sources/
-├── CLibrime/          # librime C API 轻量 shim 与 modulemap
-├── RimeEngine/        # RimeRuntime / RimeSession RAII 封装与 macOS -> X11 键位映射
-├── LiquidUI/          # LiquidGlassSurfaceView、LiquidAppearance、LiquidGeometry、候选面板与状态胶囊
-├── RimeLiquidIME/     # InputMethodKit 主入口、LiquidInputController、TIS 注册器
-└── LiquidPreview/     # 独立交互预览 & 外观调校工坊（实时热重载 IME 配置）
-```
+1. 前往 [Releases](https://github.com/stickmy/chime/releases) 下载最新版 `Chime-<version>.dmg`。
+2. 双击打开 DMG，再双击其中的 `Chime.pkg` 按提示一键安装。
+3. 从屏幕右上角输入法菜单切换到「**清韵**」（如首次安装未自动出现，可在 **系统设置 → 键盘 → 输入法 → 编辑 → `+` → 简体中文 → 清韵** 添加，或注销重登一次）。
 
-## 快速开始
-
-### 1. 直接打开 Liquid Glass 交互预览工坊
-
-无需安装系统输入法即可实时预览玻璃质感、横/竖排布局、弹簧高亮动画与多背景对比，并实时保存至 `~/.config/rime-liquid/appearance.json`：
+## 本地开发与构建
 
 ```bash
-./scripts/preview.sh
-```
+# 拉取 librime 与内置雾凇词库
+./scripts/fetch-librime.sh
+./scripts/fetch-rime-data.sh
 
-### 2. 构建 `RimeLiquid.app`
-
-```bash
-# Release 构建（首次会自动下载官方 librime 1.19.0 universal 包）
-./scripts/build-app.sh
-
-# Debug 快速构建
-./scripts/build-app.sh --debug
-```
-
-构建产物位于 `dist/RimeLiquid.app`，已自包含 `librime.1.dylib`、官方插件（`lua` / `octagram` / `predict`）以及 `LiquidPreview` 外观设置助手。
-
-### 3. 安装并热重载到系统输入法
-
-```bash
-./scripts/install-reload.sh
-```
-
-首次安装后如未立即出现在切换列表，前往 **系统设置 → 键盘 → 输入法 → 编辑 → 添加「Rime Liquid」** 即可（或注销重新登录一次）。
-
-### 4. 运行单元测试
-
-```bash
+# 运行测试
 swift test
+
+# 本地编译并安装到 ~/Library/Input Methods
+./scripts/install-reload.sh
+
+# 本地打通用二进制 DMG 包（未签名测试包）
+./scripts/package-dmg.sh --version 0.1.0
 ```
 
-## 系统要求
+## 签名、公证与发版
 
-- macOS 26.0+（Apple Silicon / Universal）
-- Xcode / Swift 6.2+
+详见 [docs/RELEASE.md](docs/RELEASE.md)。

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>清韵 (Chime)</title>
+    <organization>com.shiki.inputmethod.RimeLiquid</organization>
+    <domains enable_localSystem="true"/>
+    <options customize="never" require-scripts="true" rootVolumeOnly="true" hostArchitectures="arm64,x86_64"/>
+    <os-version min="26.0"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <choices-outline>
+        <line choice="default">
+            <line choice="com.shiki.inputmethod.RimeLiquid.pkg"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="com.shiki.inputmethod.RimeLiquid.pkg" visible="false">
+        <pkg-ref id="com.shiki.inputmethod.RimeLiquid.pkg"/>
+    </choice>
+    <pkg-ref id="com.shiki.inputmethod.RimeLiquid.pkg" version="__VERSION__" onConclusion="none">Chime-component.pkg</pkg-ref>
+</installer-gui-script>
