@@ -536,7 +536,9 @@ private final class CandidateForegroundView: NSView {
                 commentColor = NSColor.secondaryLabelColor
             } else {
                 textColor = NSColor.labelColor.withAlphaComponent(0.92)
-                labelColor = NSColor.tertiaryLabelColor
+                labelColor = isDark
+                    ? NSColor.secondaryLabelColor.withAlphaComponent(0.82)
+                    : NSColor.tertiaryLabelColor
                 commentColor = NSColor.secondaryLabelColor.withAlphaComponent(0.85)
             }
 

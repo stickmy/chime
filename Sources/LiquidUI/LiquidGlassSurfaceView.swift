@@ -256,24 +256,25 @@ public final class LiquidGlassSurfaceView: NSView {
         let increaseContrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
 
         // Single finely calibrated always-active crystalline glass:
-        // Uses `.hudWindow` @ 0.76 (Light) / 0.82 (Dark) for airy, high-clarity translucency
-        // while keeping our clean single 0.5pt specular edge with zero multi-band border stacking.
+        // - Light mode uses `.hudWindow` @ 0.76 + whisper-thin white glaze for airy translucency.
+        // - Dark mode uses `.hudWindow` @ 0.86 + smoked obsidian glaze so white text stays crisp
+        //   even when floating over bright white apps (never washes out into pale chalky gray).
         backdropView.state = .active
         backdropView.material = .hudWindow
-        backdropView.alphaValue = reduceTransparency ? 0.0 : (isDark ? 0.82 : 0.76)
+        backdropView.alphaValue = reduceTransparency ? 0.0 : (isDark ? 0.86 : 0.76)
 
         effectiveAppearance.performAsCurrentDrawingAppearance {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
 
-            // 1. Whisper-thin optical glaze (or crisp solid card when Reduce Transparency is enabled)
+            // 1. Optical glaze (or crisp solid card when Reduce Transparency is enabled)
             let baseGlaze: NSColor
             if reduceTransparency {
                 baseGlaze = isDark
                     ? NSColor(srgbRed: 0.14, green: 0.145, blue: 0.16, alpha: 0.98)
                     : NSColor(srgbRed: 0.965, green: 0.965, blue: 0.972, alpha: 0.98)
             } else if isDark {
-                baseGlaze = NSColor(white: 1.0, alpha: 0.02)
+                baseGlaze = NSColor(srgbRed: 0.075, green: 0.08, blue: 0.10, alpha: 0.46)
             } else {
                 baseGlaze = NSColor(white: 1.0, alpha: 0.07)
             }
@@ -287,15 +288,13 @@ public final class LiquidGlassSurfaceView: NSView {
 
             // 2. Single ultra-clean 0.5pt directional edge (zero multi-layer border stacking)
             if isDark {
-                let topAlpha: CGFloat = increaseContrast ? 0.42 : 0.24
+                let topAlpha: CGFloat = increaseContrast ? 0.44 : 0.28
                 innerRimGradient.colors = [
                     NSColor(white: 1.0, alpha: topAlpha).cgColor,
-                    NSColor(white: 1.0, alpha: increaseContrast ? 0.18 : 0.07).cgColor,
-                    NSColor(white: 1.0, alpha: increaseContrast ? 0.26 : 0.14).cgColor,
+                    NSColor(white: 1.0, alpha: increaseContrast ? 0.20 : 0.10).cgColor,
+                    NSColor(white: 1.0, alpha: increaseContrast ? 0.28 : 0.16).cgColor,
                 ]
-                outerHairlineLayer.strokeColor = increaseContrast
-                    ? NSColor(white: 0.0, alpha: 0.55).cgColor
-                    : NSColor.clear.cgColor
+                outerHairlineLayer.strokeColor = NSColor(white: 0.0, alpha: increaseContrast ? 0.55 : 0.22).cgColor
             } else {
                 innerRimGradient.colors = [
                     NSColor(white: 1.0, alpha: reduceTransparency ? 0.35 : 0.52).cgColor,
@@ -308,12 +307,12 @@ public final class LiquidGlassSurfaceView: NSView {
 
             // 3. Dual-stage physical elevation shadow (strictly outside capsule via evenOdd cutout)
             ambientShadowLayer.shadowColor = NSColor.black.cgColor
-            ambientShadowLayer.shadowOpacity = isDark ? 0.46 : 0.15
-            ambientShadowLayer.shadowRadius = isDark ? 18.0 : 14.0
-            ambientShadowLayer.shadowOffset = CGSize(width: 0, height: -6)
+            ambientShadowLayer.shadowOpacity = isDark ? 0.32 : 0.15
+            ambientShadowLayer.shadowRadius = isDark ? 16.0 : 14.0
+            ambientShadowLayer.shadowOffset = CGSize(width: 0, height: -5)
 
             contactShadowLayer.shadowColor = NSColor.black.cgColor
-            contactShadowLayer.shadowOpacity = isDark ? 0.26 : 0.08
+            contactShadowLayer.shadowOpacity = isDark ? 0.18 : 0.08
             contactShadowLayer.shadowRadius = 3.5
             contactShadowLayer.shadowOffset = CGSize(width: 0, height: -1.5)
 
