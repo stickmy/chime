@@ -30,6 +30,18 @@ final class IMECoordinator {
                 self?.reloadAppearance()
             }
         }
+
+        // LSBackgroundOnly IME processes can miss dynamic NSApp.effectiveAppearance updates;
+        // explicitly track macOS system Light <-> Dark transitions so text & glass polarity always match.
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.syncSystemAppearance()
+            }
+        }
     }
 
     func startRime() {
@@ -47,6 +59,12 @@ final class IMECoordinator {
         appearance = updated
         candidatePanel.appearance = updated
         statusBadge.appearance = updated
+        syncSystemAppearance()
+    }
+
+    func syncSystemAppearance() {
+        candidatePanel.syncSystemAppearance()
+        statusBadge.syncSystemAppearance()
     }
 
     func rememberCaretRect(_ rect: CGRect) {

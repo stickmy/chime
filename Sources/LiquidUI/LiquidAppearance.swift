@@ -37,6 +37,26 @@ public enum PanelColorScheme: String, Codable, CaseIterable, Sendable {
         case .dark: return NSAppearance(named: .darkAqua)
         }
     }
+
+    /// Reads the live global macOS Dark Mode preference directly from CFPreferences.
+    /// Necessary because `LSBackgroundOnly` InputMethodKit servers may not automatically refresh
+    /// `NSApp.effectiveAppearance` when the user toggles System Settings -> Appearance live.
+    public static var isSystemDarkMode: Bool {
+        let value = CFPreferencesCopyAppValue("AppleInterfaceStyle" as CFString, kCFPreferencesAnyApplication) as? String
+        return value?.caseInsensitiveCompare("Dark") == .orderedSame
+    }
+
+    /// Returns a concrete `.aqua` or `.darkAqua` appearance, resolving `.system` against live macOS state.
+    public func resolvedNSAppearance() -> NSAppearance? {
+        switch self {
+        case .system:
+            return NSAppearance(named: Self.isSystemDarkMode ? .darkAqua : .aqua)
+        case .light:
+            return NSAppearance(named: .aqua)
+        case .dark:
+            return NSAppearance(named: .darkAqua)
+        }
+    }
 }
 
 /// Subtle optical tint preset applied to `LiquidGlassSurfaceView`.

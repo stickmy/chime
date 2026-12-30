@@ -256,12 +256,13 @@ public final class LiquidGlassSurfaceView: NSView {
         let increaseContrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
 
         // Single finely calibrated always-active crystalline glass:
-        // - Light mode uses `.hudWindow` @ 0.76 + whisper-thin white glaze for airy translucency.
+        // - Light mode uses `.hudWindow` @ 0.80 + crisp 0.14 white glaze (airy translucency while
+        //   keeping black text comfortable even when floating over dark apps).
         // - Dark mode uses `.hudWindow` @ 0.86 + smoked obsidian glaze so white text stays crisp
         //   even when floating over bright white apps (never washes out into pale chalky gray).
         backdropView.state = .active
         backdropView.material = .hudWindow
-        backdropView.alphaValue = reduceTransparency ? 0.0 : (isDark ? 0.86 : 0.76)
+        backdropView.alphaValue = reduceTransparency ? 0.0 : (isDark ? 0.86 : 0.80)
 
         effectiveAppearance.performAsCurrentDrawingAppearance {
             CATransaction.begin()
@@ -276,7 +277,7 @@ public final class LiquidGlassSurfaceView: NSView {
             } else if isDark {
                 baseGlaze = NSColor(srgbRed: 0.075, green: 0.08, blue: 0.10, alpha: 0.46)
             } else {
-                baseGlaze = NSColor(white: 1.0, alpha: 0.07)
+                baseGlaze = NSColor(white: 1.0, alpha: 0.14)
             }
             opticalOverlayLayer.backgroundColor = baseGlaze.cgColor
 

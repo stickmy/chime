@@ -53,6 +53,15 @@ public final class CandidatePanelController {
         p.contentView = hostView
 
         self.panel = p
+        syncSystemAppearance()
+    }
+
+    /// Refresh the floating panel's concrete appearance against user preference & live macOS Dark Mode.
+    public func syncSystemAppearance() {
+        let resolved = appearance.colorScheme.resolvedNSAppearance()
+        if panel.appearance?.name != resolved?.name {
+            panel.appearance = resolved
+        }
     }
 
     /// Show or update the candidate panel anchored to `caretRect` in global screen coordinates.
@@ -62,7 +71,7 @@ public final class CandidatePanelController {
             return
         }
 
-        panel.appearance = appearance.colorScheme.nsAppearance
+        syncSystemAppearance()
 
         let panelSize = contentView.update(
             snapshot: snapshot,

@@ -51,11 +51,19 @@ public final class StatusBadgeController {
 
         p.contentView = hostView
         self.panel = p
+        syncSystemAppearance()
+    }
+
+    public func syncSystemAppearance() {
+        let resolved = appearance.colorScheme.resolvedNSAppearance()
+        if panel.appearance?.name != resolved?.name {
+            panel.appearance = resolved
+        }
     }
 
     public func show(message: String, near caretRect: CGRect, duration: TimeInterval = 0.95) {
         dismissWorkItem?.cancel()
-        panel.appearance = appearance.colorScheme.nsAppearance
+        syncSystemAppearance()
 
         labelField.stringValue = message
         labelField.sizeToFit()

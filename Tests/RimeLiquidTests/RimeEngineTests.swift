@@ -68,5 +68,8 @@ struct RimeEngineTests {
         let legacyDecoded = try JSONDecoder().decode(LiquidAppearance.self, from: Data(legacyJSON.utf8))
         #expect(legacyDecoded.highlightStyle == .systemAccent)
         #expect(legacyDecoded.layoutMode == .horizontalCapsule)
+        #expect(PanelColorScheme.light.resolvedNSAppearance()?.name == .aqua)
+        #expect(PanelColorScheme.dark.resolvedNSAppearance()?.name == .darkAqua)
+        #expect(PanelColorScheme.system.resolvedNSAppearance() != nil)
     }
 }
