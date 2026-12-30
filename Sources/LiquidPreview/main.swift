@@ -266,14 +266,19 @@ struct LiquidPreviewRootView: View {
     @Namespace private var controlsNamespace
 
     var body: some View {
-        HSplitView {
+        HStack(spacing: 0) {
             stagePane
-                .frame(minWidth: 500, idealWidth: 580, maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: 500, maxWidth: .infinity, maxHeight: .infinity)
+            Rectangle()
+                .fill(Color(nsColor: .separatorColor).opacity(0.6))
+                .frame(width: 1)
+                .ignoresSafeArea()
             inspectorPane
-                .frame(minWidth: 330, idealWidth: 350, maxWidth: 390, maxHeight: .infinity)
+                .frame(width: 356)
+                .frame(maxHeight: .infinity)
         }
-        .ignoresSafeArea(.all, edges: .top)
-        .frame(minWidth: 850, minHeight: 600)
+        .ignoresSafeArea()
+        .frame(minWidth: 856, minHeight: 620)
     }
 
     private var isStageDark: Bool {
@@ -316,7 +321,7 @@ struct LiquidPreviewRootView: View {
                 .padding(3)
                 .glassEffect(.regular.interactive(), in: .capsule)
             }
-            .padding(.top, 14)
+            .padding(.top, 16)
 
             Spacer(minLength: 16)
 
@@ -485,68 +490,71 @@ struct LiquidPreviewRootView: View {
     }
 
     private var inspectorPane: some View {
-        Form {
-            Section("布局与外观") {
-                Picker("候选栏形态", selection: $model.appearance.layoutMode) {
-                    ForEach(CandidateLayoutMode.allCases, id: \.self) { mode in
-                        Text(mode.displayName).tag(mode)
+        VStack(spacing: 0) {
+            Form {
+                Section("布局与外观") {
+                    Picker("候选栏形态", selection: $model.appearance.layoutMode) {
+                        ForEach(CandidateLayoutMode.allCases, id: \.self) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    Picker("外观模式", selection: $model.appearance.colorScheme) {
+                        ForEach(PanelColorScheme.allCases, id: \.self) { scheme in
+                            Text(scheme.displayName).tag(scheme)
+                        }
+                    }
+                    Picker("玻璃色温", selection: $model.appearance.tintPreset) {
+                        ForEach(GlassTintPreset.allCases, id: \.self) { preset in
+                            Text(preset.displayName).tag(preset)
+                        }
+                    }
+                    Picker("选中高亮", selection: $model.appearance.highlightStyle) {
+                        ForEach(HighlightPillStyle.allCases, id: \.self) { style in
+                            Text(style.displayName).tag(style)
+                        }
                     }
                 }
-                Picker("外观模式", selection: $model.appearance.colorScheme) {
-                    ForEach(PanelColorScheme.allCases, id: \.self) { scheme in
-                        Text(scheme.displayName).tag(scheme)
+
+                Section("排版与间距") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("字号")
+                            Spacer()
+                            Text("\(model.appearance.fontSize, specifier: "%.1f") pt")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                        Slider(value: $model.appearance.fontSize, in: 12...22, step: 0.5)
+                            .labelsHidden()
                     }
+                    .padding(.vertical, 2)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("候选间距")
+                            Spacer()
+                            Text("\(model.appearance.candidateSpacing, specifier: "%.0f") pt")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                        Slider(value: $model.appearance.candidateSpacing, in: 0...12, step: 1)
+                            .labelsHidden()
+                    }
+                    .padding(.vertical, 2)
                 }
-                Picker("玻璃色温", selection: $model.appearance.tintPreset) {
-                    ForEach(GlassTintPreset.allCases, id: \.self) { preset in
-                        Text(preset.displayName).tag(preset)
-                    }
-                }
-                Picker("选中高亮", selection: $model.appearance.highlightStyle) {
-                    ForEach(HighlightPillStyle.allCases, id: \.self) { style in
-                        Text(style.displayName).tag(style)
-                    }
+
+                Section("交互细节") {
+                    Toggle("行内预编辑", isOn: $model.appearance.showInlinePreedit)
+                    Toggle("翻页箭头指示", isOn: $model.appearance.showPagingIndicators)
+                    Toggle("弹性高亮滑块动画", isOn: $model.appearance.animateHighlight)
                 }
             }
+            .formStyle(.grouped)
+            .contentMargins(.top, 12, for: .scrollContent)
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
 
-            Section("排版与间距") {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("字号")
-                        Spacer()
-                        Text("\(model.appearance.fontSize, specifier: "%.1f") pt")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    Slider(value: $model.appearance.fontSize, in: 12...22, step: 0.5)
-                        .labelsHidden()
-                }
-                .padding(.vertical, 2)
+            Divider()
 
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("候选间距")
-                        Spacer()
-                        Text("\(model.appearance.candidateSpacing, specifier: "%.0f") pt")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    Slider(value: $model.appearance.candidateSpacing, in: 0...12, step: 1)
-                        .labelsHidden()
-                }
-                .padding(.vertical, 2)
-            }
-
-            Section("交互细节") {
-                Toggle("行内预编辑", isOn: $model.appearance.showInlinePreedit)
-                Toggle("翻页箭头指示", isOn: $model.appearance.showPagingIndicators)
-                Toggle("弹性高亮滑块动画", isOn: $model.appearance.animateHighlight)
-            }
-        }
-        .formStyle(.grouped)
-        .contentMargins(.top, 34, for: .scrollContent)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
                     Button("恢复默认") {
@@ -579,10 +587,11 @@ struct LiquidPreviewRootView: View {
                     .controlSize(.regular)
                     .keyboardShortcut("s", modifiers: .command)
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 14)
             }
         }
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 }
 
@@ -653,7 +662,7 @@ private func launchPreview() {
     app.mainMenu = buildMainMenu()
 
     let window = NSWindow(
-        contentRect: NSRect(x: 0, y: 0, width: 940, height: 640),
+        contentRect: NSRect(x: 0, y: 0, width: 940, height: 650),
         styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
         backing: .buffered,
         defer: false
@@ -661,6 +670,7 @@ private func launchPreview() {
     window.title = "清韵 · 外观设置"
     window.titleVisibility = .hidden
     window.titlebarAppearsTransparent = true
+    window.titlebarSeparatorStyle = .none
     window.isMovableByWindowBackground = true
     window.center()
     let hostingView = NSHostingView(rootView: LiquidPreviewRootView())
