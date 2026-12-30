@@ -4,7 +4,7 @@ import RimeEngine
 import SwiftUI
 
 enum PreviewBackdrop: String, CaseIterable, Identifiable {
-    case tahoeMesh = "液态渐变"
+    case tahoeMesh = "壁纸"
     case lightDoc = "浅色文档"
     case darkEditor = "深色代码"
 
@@ -145,14 +145,19 @@ struct LiquidPreviewRootView: View {
                 .clipped()
 
             VStack(spacing: 22) {
-                Picker("背景场景", selection: $model.backdrop) {
-                    ForEach(PreviewBackdrop.allCases) { item in
-                        Text(item.rawValue).tag(item)
+                HStack(spacing: 10) {
+                    Text("背景模拟")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    Picker("背景模拟", selection: $model.backdrop) {
+                        ForEach(PreviewBackdrop.allCases) { item in
+                            Text(item.rawValue).tag(item)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 240)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: 280)
 
                 Spacer()
 
