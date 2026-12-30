@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rime Liquid · 实机玻璃透光与折射测试台</title>
+  <style>
+    :root {
+      --bg: #f4f5f8;
+      --surface: #ffffff;
+      --text: #16181d;
+      --muted: #666c78;
+      --border: rgba(0, 0, 0, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 28px 32px 64px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      max-width: 1120px;
+      margin: 0 auto 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    button:hover { background: #eceef3; }
+    button:active { transform: scale(0.97); }
+
+    .grid {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      min-height: 290px;
+      position: relative;
+    }
+
+    .card-top {
+      padding: 16px 20px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.72;
+    }
+
+    .ime-input {
+      width: 100%;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 450;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(128, 128, 128, 0.28);
+      outline: none;
+      background: rgba(255, 255, 255, 0.85);
+      color: #111318;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .ime-input:focus {
+      border-color: #007aff;
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.22);
+    }
+
+    .ime-input.dark-input {
+      background: rgba(20, 22, 28, 0.78);
+      color: #f4f6fa;
+      border-color: rgba(255, 255, 255, 0.20);
+    }
+
+    .ime-input.dark-input::placeholder {
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* Below-input rich texture zones (right where the candidate capsule pops out!) */
+    .stage {
+      flex: 1;
+      padding: 10px 20px 22px;
+      position: relative;
+    }
+
+    /* 1. Vibrant Liquid Gradient + High-Contrast Stripes (Lensing & Clarity Test) */
+    .card-vivid {
+      color: #ffffff;
+      background:
+        radial-gradient(circle at 18% 25%, #ff7a18 0%, transparent 48%),
+        radial-gradient(circle at 82% 35%, #00d2ff 0%, transparent 52%),
+        radial-gradient(circle at 52% 95%, #7b2ff7 0%, transparent 58%),
+        linear-gradient(135deg, #0b1633 0%, #1d1542 52%, #092c3e 100%);
+    }
+
+    .stripe-band {
+      margin-top: 2px;
+      height: 150px;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(
+          -55deg,
+          rgba(255, 255, 255, 0.22) 0px,
+          rgba(255, 255, 255, 0.22) 10px,
+          transparent 10px,
+          transparent 24px
+        ),
+        linear-gradient(90deg, #ff512f 0%, #f09819 25%, #24c6dc 55%, #514a9d 85%, #ff4b8b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+    }
+
+    .stripe-band .pill-demo {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: rgba(255, 255, 255, 0.94);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.24);
+    }
+
+    .stripe-band .dot-cluster {
+      display: flex;
+      gap: 10px;
+    }
+
+    .stripe-band .dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    /* 2. Light Editorial Magazine + Colorful Photos & Dense Text */
+    .card-light {
+      background: #fcfbf8;
+      color: #181a1f;
+    }
+
+    .editorial-grid {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .mini-poster {
+      height: 142px;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 30% 25%, #ffe066 0%, transparent 45%),
+        linear-gradient(155deg, #2563eb 0%, #06b6d4 52%, #10b981 100%);
+      padding: 12px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    .editorial-text {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: #242933;
+    }
+
+    .editorial-text strong {
+      color: #0b57d0;
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* 3. Dark Code Editor */
+    .card-dark {
+      background: #14161c;
+      color: #e6eaf2;
+    }
+
+    .code-block {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #1b1e27;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-family: "SF Mono", Menlo, monospace;
+      font-size: 12.8px;
+      line-height: 1.62;
+      overflow: hidden;
+      white-space: pre;
+    }
+
+    .kw { color: #c792ea; }
+    .ty { color: #82aaff; }
+    .fn { color: #7fdbca; }
+    .str { color: #ecc48d; }
+    .num { color: #f78c6c; }
+    .cm { color: #637777; }
+
+    /* 4. Colorful Chat Bubbles */
+    .card-chat {
+      background: #f0f2f7;
+      color: #181a1f;
+    }
+
+    .card-chat.dark-chat {
+      background: #181a20;
+      color: #f0f2f7;
+    }
+
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bubble {
+      max-width: 82%;
+      padding: 9px 14px;
+      border-radius: 16px;
+      font-size: 13.8px;
+      line-height: 1.45;
+    }
+
+    .b-blue {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #007aff, #3298ff);
+      color: #fff;
+    }
+
+    .b-green {
+      align-self: flex-start;
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #fff;
+    }
+
+    .b-purple {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #fff;
+    }
+
+    .b-amber {
+      align-self: flex-start;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+    }
+
+    .grid-overlay .stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255, 0, 128, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 180, 255, 0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Rime Liquid · 实机透光与玻璃折射测试台</h1>
+      <p class="subtitle">点击任意输入框并切到 Rime Liquid（或苹果自带拼音对照）打字，候选栏会自动浮在下方彩色图案、文字、代码和气泡之上。</p>
+    </div>
+    <div class="controls">
+      <button id="toggle-grid">叠加折射网格线</button>
+      <button id="toggle-chat-theme">切换聊天气泡底色</button>
+      <button id="clear-all">清空所有输入框</button>
+    </div>
+  </header>
+
+  <main class="grid" id="grid">
+    <!-- 1. Vivid Gradient & Diagonal Stripes -->
+    <section class="card card-vivid">
+      <div class="card-top">
+        <span class="card-label">01 · 高对比斜纹与色彩渐变（最易观察通透与折射）</span>
+        <input class="ime-input dark-input" type="text" placeholder="在这里输入拼音，候选栏会盖住下方彩虹斜纹…" />
+      </div>
+      <div class="stage">
+        <div class="stripe-band">
+          <div class="pill-demo">Liquid Glass 26</div>
+          <div class="dot-cluster">
+            <div class="dot" style="background:#ffe600;"></div>
+            <div class="dot" style="background:#00f5d4;"></div>
+            <div class="dot" style="background:#ff2e93;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Light Magazine & Photo -->
+    <section class="card card-light">
+      <div class="card-top">
+        <span class="card-label">02 · 浅色图文排版（测试白底文字可读性与边缘阴影）</span>
+        <input class="ime-input" type="text" placeholder="在这里输入拼音，候选栏会盖住下方配图与正文…" />
+      </div>
+      <div class="stage">
+        <div class="editorial-grid">
+          <div class="mini-poster">Apple Park<br />液态玻璃</div>
+          <div class="editorial-text">
+            当候选栏浮在<strong>彩色配图与密排中文</strong>上方时，玻璃既要让底层色彩自然透出，又要保证候选字清晰锐利。
+            <div class="tag-row">
+              <span class="tag" style="background:#dbeafe;color:#1d4ed8;">同心圆角</span>
+              <span class="tag" style="background:#fef3c7;color:#b45309;">微光透镜</span>
+              <span class="tag" style="background:#dcfce7;color:#15803d;">弹性滑块</span>
+              <span class="tag" style="background:#fce7f3;color:#be185d;">零延迟</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Dark Code Editor -->
+    <section class="card card-dark">
+      <div class="card-top">
+        <span class="card-label">03 · 深色代码编辑器（测试暗底高亮语法透光与对比度）</span>
+        <input class="ime-input dark-input" type="text" placeholder="在这里输入拼音，候选栏会盖住下方彩色代码…" />
+      </div>
+      <div class="stage">
+        <pre class="code-block"><span class="kw">final class</span> <span class="ty">LiquidGlassSurfaceView</span>: <span class="ty">NSView</span> {
+    <span class="kw">let</span> backdrop = <span class="ty">NSVisualEffectView</span>()
+    <span class="kw">func</span> <span class="fn">configure</span>(radius: <span class="ty">CGFloat</span> = <span class="num">22.0</span>) {
+        backdrop.state = .active  <span class="cm">// 常亮通透玻璃</span>
+        <span class="fn">applyOpticalRim</span>(label: <span class="str">"Rime Liquid"</span>)
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- 4. Chat Bubbles -->
+    <section class="card card-chat" id="chat-card">
+      <div class="card-top">
+        <span class="card-label">04 · 彩色聊天气泡（模拟 IM 实机打字压住消息流）</span>
+        <input class="ime-input" id="chat-input" type="text" placeholder="在这里输入拼音，候选栏会盖住下方彩色气泡…" />
+      </div>
+      <div class="stage">
+        <div class="chat-list">
+          <div class="bubble b-blue">这个候选栏在彩色气泡上面透出来的感觉怎么样？</div>
+          <div class="bubble b-green">可以顺便切苹果自带输入法，在同一个位置对比一下！</div>
+          <div class="bubble b-purple">看看边缘折射、透明度和文字锐利度的平衡点</div>
+          <div class="bubble b-amber">✨ 1 液态玻璃  2 灵动  3 通透  4 丝滑</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const grid = document.getElementById('grid');
+    document.getElementById('toggle-grid').addEventListener('click', () => {
+      grid.classList.toggle('grid-overlay');
+    });
+
+    const chatCard = document.getElementById('chat-card');
+    const chatInput = document.getElementById('chat-input');
+    document.getElementById('toggle-chat-theme').addEventListener('click', () => {
+      const dark = chatCard.classList.toggle('dark-chat');
+      chatInput.classList.toggle('dark-input', dark);
+    });
+
+    document.getElementById('clear-all').addEventListener('click', () => {
+      document.querySelectorAll('.ime-input').forEach(el => { el.value = ''; });
+    });
+  </script>
+</body>
+</html>
