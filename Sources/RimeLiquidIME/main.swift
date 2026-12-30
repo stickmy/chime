@@ -13,6 +13,17 @@ private func runApplication() {
         exit(ok ? 0 : 1)
     }
 
+    if args.contains("--register-only") {
+        let bundleURL = Bundle.main.bundleURL
+        let ok = InputSourceRegistrar.registerOnly(bundleURL: bundleURL)
+        exit(ok ? 0 : 1)
+    }
+
+    if args.contains("--uninstall") {
+        let ok = InputSourceRegistrar.disableAll()
+        exit(ok ? 0 : 1)
+    }
+
     if args.contains("--version") {
         print("RimeLiquid 0.1.0 (librime \(RimeRuntime.shared.librimeVersion))")
         exit(0)

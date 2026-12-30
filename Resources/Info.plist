@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key>
-    <string>zh_CN</string>
+    <string>en</string>
     <key>CFBundleDisplayName</key>
     <string>Rime Liquid</string>
     <key>CFBundleExecutable</key>
@@ -12,12 +12,23 @@
     <string>com.shiki.inputmethod.RimeLiquid</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>zh-Hans</string>
+    </array>
     <key>CFBundleName</key>
     <string>Rime Liquid</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
     <string>0.1.0</string>
+    <key>CFBundleSignature</key>
+    <string>????</string>
+    <key>CFBundleSupportedPlatforms</key>
+    <array>
+        <string>MacOSX</string>
+    </array>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>ComponentInputModeDict</key>
@@ -26,11 +37,6 @@
         <dict>
             <key>com.shiki.inputmethod.RimeLiquid.Hans</key>
             <dict>
-                <key>TISIconLabels</key>
-                <dict>
-                    <key>Primary</key>
-                    <string>中</string>
-                </dict>
                 <key>TISInputSourceID</key>
                 <string>com.shiki.inputmethod.RimeLiquid.Hans</string>
                 <key>TISIntendedLanguage</key>
@@ -41,12 +47,13 @@
                 <array>
                     <string>Hans</string>
                     <string>Hant</string>
-                    <string>Latn</string>
                 </array>
                 <key>tsInputModeDefaultStateKey</key>
                 <true/>
                 <key>tsInputModeIsVisibleKey</key>
                 <true/>
+                <key>tsInputModeKeyEquivalentModifiersKey</key>
+                <integer>4608</integer>
                 <key>tsInputModeMenuIconFileKey</key>
                 <string>menu-icon.pdf</string>
                 <key>tsInputModePaletteIconFileKey</key>
@@ -66,6 +73,8 @@
     <string>RimeLiquid_1_Connection</string>
     <key>InputMethodServerControllerClass</key>
     <string>RimeLiquidInputController</string>
+    <key>InputMethodServerDelegateClass</key>
+    <string>RimeLiquidInputController</string>
     <key>LSBackgroundOnly</key>
     <false/>
     <key>LSMinimumSystemVersion</key>
@@ -78,11 +87,6 @@
     <string>NSApplication</string>
     <key>TICapsLockLanguageSwitchCapable</key>
     <true/>
-    <key>TISIconLabels</key>
-    <dict>
-        <key>Primary</key>
-        <string>中</string>
-    </dict>
     <key>TISInputSourceID</key>
     <string>com.shiki.inputmethod.RimeLiquid</string>
 </dict>

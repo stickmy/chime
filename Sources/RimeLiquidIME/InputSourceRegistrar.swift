@@ -40,6 +40,37 @@ enum InputSourceRegistrar {
         return enabledAny
     }
 
+    static func registerOnly(bundleURL: URL) -> Bool {
+        let registerStatus = TISRegisterInputSource(bundleURL as CFURL)
+        if registerStatus != noErr {
+            fputs("[RimeLiquid] TISRegisterInputSource returned status \(registerStatus)\n", stderr)
+            return false
+        }
+        return true
+    }
+
+    static func disableAll() -> Bool {
+        let filter: [String: Any] = [
+            kTISPropertyBundleID as String: bundleIdentifier,
+        ]
+        guard let list = TISCreateInputSourceList(filter as CFDictionary, true)?.takeRetainedValue() as? [TISInputSource] else {
+            return true
+        }
+        // Disable child input mode(s) FIRST, then parent container(s).
+        let ordered = list.sorted { lhs, rhs in
+            isInputMode(lhs) && !isInputMode(rhs)
+        }
+        var ok = true
+        for source in ordered {
+            let status = TISDisableInputSource(source)
+            if status != noErr {
+                fputs("[RimeLiquid] TISDisableInputSource returned status \(status)\n", stderr)
+                ok = false
+            }
+        }
+        return ok
+    }
+
     private static func isInputMode(_ source: TISInputSource) -> Bool {
         guard let ptr = TISGetInputSourceProperty(source, kTISPropertyInputSourceType) else { return false }
         let type = Unmanaged<AnyObject>.fromOpaque(ptr).takeUnretainedValue() as? String
