@@ -26,6 +26,11 @@
         <dict>
             <key>com.shiki.inputmethod.RimeLiquid.Hans</key>
             <dict>
+                <key>TISIconLabels</key>
+                <dict>
+                    <key>Primary</key>
+                    <string>中</string>
+                </dict>
                 <key>TISInputSourceID</key>
                 <string>com.shiki.inputmethod.RimeLiquid.Hans</string>
                 <key>TISIntendedLanguage</key>
@@ -73,6 +78,11 @@
     <string>NSApplication</string>
     <key>TICapsLockLanguageSwitchCapable</key>
     <true/>
+    <key>TISIconLabels</key>
+    <dict>
+        <key>Primary</key>
+        <string>中</string>
+    </dict>
     <key>TISInputSourceID</key>
     <string>com.shiki.inputmethod.RimeLiquid</string>
     <key>TISIntendedLanguage</key>

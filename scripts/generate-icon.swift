@@ -42,9 +42,10 @@ func makeGlyphPath(for character: String, fontSize: CGFloat) -> CGPath {
 }
 
 func drawKeycapIcon(in ctx: CGContext, width: CGFloat, height: CGFloat) {
-    // Standard macOS menu bar & input switcher keycap silhouette (matches ABC / Squirrel)
-    let badgeRect = CGRect(x: 1.0, y: 1.0, width: width - 2.0, height: height - 2.0)
-    let badgeRadius: CGFloat = 3.6
+    // Fill the entire 22x16pt mediaBox edge-to-edge (exact match to ABC & Squirrel's rime.pdf;
+    // macOS System Settings & menu bar apply their own outer margins around the mediaBox).
+    let badgeRect = CGRect(x: 0.0, y: 0.0, width: width, height: height)
+    let badgeRadius: CGFloat = 3.8
     let badgePath = CGPath(
         roundedRect: badgeRect,
         cornerWidth: badgeRadius,
@@ -52,8 +53,8 @@ func drawKeycapIcon(in ctx: CGContext, width: CGFloat, height: CGFloat) {
         transform: nil
     )
 
-    // Vector 「中」 glyph optically centered inside the 20x14pt keycap
-    let rawGlyph = makeGlyphPath(for: "中", fontSize: 10.6)
+    // Vector 「中」 glyph optically centered inside the full 22x16pt keycap
+    let rawGlyph = makeGlyphPath(for: "中", fontSize: 11.8)
     let glyphBounds = rawGlyph.boundingBoxOfPath
     let dx = badgeRect.midX - glyphBounds.midX
     let dy = badgeRect.midY - glyphBounds.midY
