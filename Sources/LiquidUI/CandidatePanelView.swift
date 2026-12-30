@@ -536,9 +536,7 @@ private final class CandidateForegroundView: NSView {
                 commentColor = NSColor.secondaryLabelColor
             } else {
                 textColor = NSColor.labelColor.withAlphaComponent(0.92)
-                labelColor = isDark
-                    ? NSColor.secondaryLabelColor.withAlphaComponent(0.82)
-                    : NSColor.tertiaryLabelColor
+                labelColor = NSColor.secondaryLabelColor.withAlphaComponent(isDark ? 0.82 : 0.78)
                 commentColor = NSColor.secondaryLabelColor.withAlphaComponent(0.85)
             }
 
@@ -573,13 +571,13 @@ private final class CandidateForegroundView: NSView {
         if let prevRect = layout.prevPageRect {
             let color = page.hasPreviousPage
                 ? (hoveredPrev ? NSColor.labelColor : NSColor.secondaryLabelColor)
-                : NSColor.quaternaryLabelColor
+                : NSColor.tertiaryLabelColor.withAlphaComponent(0.70)
             drawCenteredGlyph("‹", in: prevRect, font: fonts.chevron, color: color)
         }
         if let nextRect = layout.nextPageRect {
             let color = page.hasNextPage
                 ? (hoveredNext ? NSColor.labelColor : NSColor.secondaryLabelColor)
-                : NSColor.quaternaryLabelColor
+                : NSColor.tertiaryLabelColor.withAlphaComponent(0.70)
             drawCenteredGlyph("›", in: nextRect, font: fonts.chevron, color: color)
         }
     }

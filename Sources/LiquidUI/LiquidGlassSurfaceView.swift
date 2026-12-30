@@ -277,7 +277,7 @@ public final class LiquidGlassSurfaceView: NSView {
             } else if isDark {
                 baseGlaze = NSColor(srgbRed: 0.075, green: 0.08, blue: 0.10, alpha: 0.46)
             } else {
-                baseGlaze = NSColor(white: 1.0, alpha: 0.14)
+                baseGlaze = NSColor(white: 1.0, alpha: 0.20)
             }
             opticalOverlayLayer.backgroundColor = baseGlaze.cgColor
 
