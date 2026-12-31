@@ -10,7 +10,9 @@ LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchS
 
 mkdir -p "$DEST_DIR"
 
-echo "==> Stopping existing RimeLiquid processes (if running)..."
+echo "==> Stopping existing Chime processes (if running)..."
+pkill -x Chime 2>/dev/null || true
+pkill -x ChimePreferences 2>/dev/null || true
 pkill -x RimeLiquidIME 2>/dev/null || true
 pkill -x LiquidPreview 2>/dev/null || true
 sleep 0.3
@@ -24,8 +26,8 @@ rsync -a --delete "$ROOT/dist/RimeLiquid.app/" "$DEST_APP/"
 "$LSREGISTER" -f "$DEST_APP" 2>/dev/null || true
 
 echo "==> Registering & enabling Text Input Source..."
-if "$DEST_APP/Contents/MacOS/RimeLiquidIME" --install; then
-  echo "==> Launching RimeLiquidIME..."
+if "$DEST_APP/Contents/MacOS/Chime" --install; then
+  echo "==> Launching Chime..."
   open -g "$DEST_APP"
   echo "==> Chime (清韵) installed & running! Switch to '清韵' / 'Chime' from your input source menu."
 else

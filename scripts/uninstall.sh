@@ -7,8 +7,10 @@ LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchS
 
 echo "==> Disabling RimeLiquid Text Input Sources..."
 HELPER_BIN=""
-if [[ -x "$ROOT/dist/RimeLiquid.app/Contents/MacOS/RimeLiquidIME" ]]; then
-  HELPER_BIN="$ROOT/dist/RimeLiquid.app/Contents/MacOS/RimeLiquidIME"
+if [[ -x "$ROOT/dist/RimeLiquid.app/Contents/MacOS/Chime" ]]; then
+  HELPER_BIN="$ROOT/dist/RimeLiquid.app/Contents/MacOS/Chime"
+elif [[ -x "$DEST_APP/Contents/MacOS/Chime" ]]; then
+  HELPER_BIN="$DEST_APP/Contents/MacOS/Chime"
 elif [[ -x "$DEST_APP/Contents/MacOS/RimeLiquidIME" ]]; then
   HELPER_BIN="$DEST_APP/Contents/MacOS/RimeLiquidIME"
 fi
@@ -16,7 +18,9 @@ if [[ -n "$HELPER_BIN" ]]; then
   "$HELPER_BIN" --uninstall || true
 fi
 
-echo "==> Stopping RimeLiquid processes..."
+echo "==> Stopping Chime processes..."
+pkill -x Chime 2>/dev/null || true
+pkill -x ChimePreferences 2>/dev/null || true
 pkill -x RimeLiquidIME 2>/dev/null || true
 pkill -x LiquidPreview 2>/dev/null || true
 sleep 0.3

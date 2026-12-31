@@ -7,7 +7,7 @@
     <key>CFBundleDisplayName</key>
     <string>Chime</string>
     <key>CFBundleExecutable</key>
-    <string>RimeLiquidIME</string>
+    <string>Chime</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>

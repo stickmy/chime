@@ -73,7 +73,7 @@ cp "$ROOT/Resources/menu-icon.pdf" "$APP_DIR/Contents/Resources/menu-icon.pdf"
 cp "$ROOT/Resources/menu-icon.png" "$APP_DIR/Contents/Resources/menu-icon.png"
 cp -R "$ROOT/Resources/zh-Hans.lproj" "$APP_DIR/Contents/Resources/zh-Hans.lproj"
 cp -R "$ROOT/Resources/en.lproj" "$APP_DIR/Contents/Resources/en.lproj"
-cp "$BIN_DIR/RimeLiquidIME" "$APP_DIR/Contents/MacOS/RimeLiquidIME"
+cp "$BIN_DIR/RimeLiquidIME" "$APP_DIR/Contents/MacOS/Chime"
 
 # Bundle built-in rime-ice dictionaries so brand-new users work out of the box with zero Rime setup
 if [[ "$BUNDLE_RIME_DATA" == true && -d "$ROOT/Vendor/rime-ice" ]]; then
@@ -81,11 +81,13 @@ if [[ "$BUNDLE_RIME_DATA" == true && -d "$ROOT/Vendor/rime-ice" ]]; then
   cp -R "$ROOT/Vendor/rime-ice/." "$APP_DIR/Contents/Resources/RimeShared/"
 fi
 
-# Bundle LiquidPreview as its own nested helper app with an independent CFBundleIdentifier
+# Bundle ChimePreferences as its own nested helper app with an independent CFBundleIdentifier
 # so launching Preferences never collides with the IME's LaunchServices registration.
 cp "$ROOT/Resources/Preferences-Info.plist" "$PREFS_APP/Contents/Info.plist"
 cp "$ROOT/Resources/AppIcon.icns" "$PREFS_APP/Contents/Resources/AppIcon.icns"
-cp "$BIN_DIR/LiquidPreview" "$PREFS_APP/Contents/MacOS/LiquidPreview"
+cp -R "$ROOT/Resources/Preferences-zh-Hans.lproj" "$PREFS_APP/Contents/Resources/zh-Hans.lproj"
+cp -R "$ROOT/Resources/Preferences-en.lproj" "$PREFS_APP/Contents/Resources/en.lproj"
+cp "$BIN_DIR/LiquidPreview" "$PREFS_APP/Contents/MacOS/ChimePreferences"
 
 # Stamp version & Sparkle metadata when provided (used by tag-triggered release CI)
 if [[ -n "$VERSION" ]]; then
@@ -116,10 +118,10 @@ cp -a "$ROOT/Vendor/Sparkle/Sparkle.framework" "$APP_DIR/Contents/Frameworks/Spa
 # Strip local development rpaths and wire helper app to parent bundle's Frameworks
 DEV_RPATH="$ROOT/Vendor/librime/lib"
 DEV_SPARKLE_RPATH="$ROOT/Vendor/Sparkle"
-install_name_tool -delete_rpath "$DEV_RPATH" "$APP_DIR/Contents/MacOS/RimeLiquidIME" 2>/dev/null || true
-install_name_tool -delete_rpath "$DEV_SPARKLE_RPATH" "$APP_DIR/Contents/MacOS/RimeLiquidIME" 2>/dev/null || true
-install_name_tool -delete_rpath "$DEV_RPATH" "$PREFS_APP/Contents/MacOS/LiquidPreview" 2>/dev/null || true
-install_name_tool -add_rpath "@executable_path/../../../../Frameworks" "$PREFS_APP/Contents/MacOS/LiquidPreview" 2>/dev/null || true
+install_name_tool -delete_rpath "$DEV_RPATH" "$APP_DIR/Contents/MacOS/Chime" 2>/dev/null || true
+install_name_tool -delete_rpath "$DEV_SPARKLE_RPATH" "$APP_DIR/Contents/MacOS/Chime" 2>/dev/null || true
+install_name_tool -delete_rpath "$DEV_RPATH" "$PREFS_APP/Contents/MacOS/ChimePreferences" 2>/dev/null || true
+install_name_tool -add_rpath "@executable_path/../../../../Frameworks" "$PREFS_APP/Contents/MacOS/ChimePreferences" 2>/dev/null || true
 
 # Code signing (inside-out: plugins -> librime -> Sparkle nested components -> Preferences helper -> main IME app)
 SPARKLE_FW="$APP_DIR/Contents/Frameworks/Sparkle.framework"

@@ -13,6 +13,7 @@ for relocated_dir in "/Library/Input Methods"/Chime*.localized; do
   if [[ -d "$relocated_app" ]]; then
     relocated_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$relocated_app/Contents/Info.plist" 2>/dev/null || true)"
     if [[ "$relocated_id" == "$EXPECTED_ID" ]]; then
+      pkill -x Chime 2>/dev/null || true
       pkill -x RimeLiquidIME 2>/dev/null || true
       rm -rf "$APP_PATH"
       mv "$relocated_app" "$APP_PATH"
@@ -48,7 +49,7 @@ run_as_user_timed 10 "$LSREGISTER" -f "$APP_PATH" 2>/dev/null || true
 # Verify the installed bundle matches our expected ID before invoking CLI subcommands
 INSTALLED_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist" 2>/dev/null || true)"
 if [[ "$INSTALLED_ID" == "$EXPECTED_ID" ]]; then
-  run_as_user_timed 10 "$APP_PATH/Contents/MacOS/RimeLiquidIME" --install 2>/dev/null || true
+  run_as_user_timed 10 "$APP_PATH/Contents/MacOS/Chime" --install 2>/dev/null || true
 fi
 
 # Launch background IME so initial bundled rime-ice dictionaries deploy automatically

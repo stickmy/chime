@@ -37,6 +37,7 @@ jobs:
         run: |
           plutil -lint Resources/Info.plist Resources/Preferences-Info.plist Resources/Chime.entitlements
           plutil -lint Resources/zh-Hans.lproj/InfoPlist.strings Resources/en.lproj/InfoPlist.strings
+          plutil -lint Resources/Preferences-zh-Hans.lproj/InfoPlist.strings Resources/Preferences-en.lproj/InfoPlist.strings
 
       - name: Run unit & integration tests
         run: swift test

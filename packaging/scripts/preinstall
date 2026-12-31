@@ -2,6 +2,8 @@
 set -euo pipefail
 
 # Stop running Chime / legacy RimeLiquid processes gracefully before installing or upgrading
+pkill -x Chime 2>/dev/null || true
+pkill -x ChimePreferences 2>/dev/null || true
 pkill -x RimeLiquidIME 2>/dev/null || true
 pkill -x LiquidPreview 2>/dev/null || true
 sleep 0.3
