@@ -109,7 +109,7 @@ public enum HighlightPillStyle: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// User-facing visual & behavioral preferences for `RimeLiquid`, persisted as clean JSON.
+/// User-facing visual & behavioral preferences for `Chime`, persisted as clean JSON.
 public struct LiquidAppearance: Codable, Equatable, Sendable {
     public var layoutMode: CandidateLayoutMode
     public var colorScheme: PanelColorScheme
@@ -166,20 +166,9 @@ public struct LiquidAppearance: Codable, Equatable, Sendable {
             .appendingPathComponent("appearance.json")
     }
 
-    private static var legacyConfigFileURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".config/rime-liquid", isDirectory: true)
-            .appendingPathComponent("appearance.json")
-    }
-
     public static func load(from url: URL = configFileURL) -> LiquidAppearance {
         if let data = try? Data(contentsOf: url),
            let decoded = try? JSONDecoder().decode(LiquidAppearance.self, from: data) {
-            return decoded
-        }
-        if url == configFileURL,
-           let legacyData = try? Data(contentsOf: legacyConfigFileURL),
-           let decoded = try? JSONDecoder().decode(LiquidAppearance.self, from: legacyData) {
             return decoded
         }
         return .default
@@ -201,7 +190,7 @@ public struct LiquidAppearance: Codable, Equatable, Sendable {
     }
 }
 
-/// Distributed notifications bridging `LiquidPreview` (Preferences helper) and the live IME process.
+/// Distributed notifications bridging `ChimePreferences` (Preferences helper) and the live IME process.
 public enum LiquidAppearanceSync {
     public static let didChangeNotification = Notification.Name("com.stickmy.inputmethod.Chime.appearanceDidChange")
     public static let checkForUpdatesNotification = Notification.Name("com.stickmy.inputmethod.Chime.checkForUpdates")

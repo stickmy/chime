@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="release"
 UNIVERSAL=false
-APP_NAME="RimeLiquid"
+APP_NAME="Chime"
 VERSION=""
 BUILD_NUMBER=""
 SIGN_IDENTITY="-"
@@ -52,8 +52,8 @@ else
 fi
 
 cd "$ROOT"
-swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --product RimeLiquidIME
-swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --product LiquidPreview
+swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --product Chime
+swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --product ChimePreferences
 
 BIN_DIR="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --show-bin-path)"
 APP_DIR="$ROOT/dist/${APP_NAME}.app"
@@ -73,7 +73,7 @@ cp "$ROOT/Resources/menu-icon.pdf" "$APP_DIR/Contents/Resources/menu-icon.pdf"
 cp "$ROOT/Resources/menu-icon.png" "$APP_DIR/Contents/Resources/menu-icon.png"
 cp -R "$ROOT/Resources/zh-Hans.lproj" "$APP_DIR/Contents/Resources/zh-Hans.lproj"
 cp -R "$ROOT/Resources/en.lproj" "$APP_DIR/Contents/Resources/en.lproj"
-cp "$BIN_DIR/RimeLiquidIME" "$APP_DIR/Contents/MacOS/Chime"
+cp "$BIN_DIR/Chime" "$APP_DIR/Contents/MacOS/Chime"
 
 # Bundle built-in rime-ice dictionaries so brand-new users work out of the box with zero Rime setup
 if [[ "$BUNDLE_RIME_DATA" == true && -d "$ROOT/Vendor/rime-ice" ]]; then
@@ -87,7 +87,7 @@ cp "$ROOT/Resources/Preferences-Info.plist" "$PREFS_APP/Contents/Info.plist"
 cp "$ROOT/Resources/AppIcon.icns" "$PREFS_APP/Contents/Resources/AppIcon.icns"
 cp -R "$ROOT/Resources/Preferences-zh-Hans.lproj" "$PREFS_APP/Contents/Resources/zh-Hans.lproj"
 cp -R "$ROOT/Resources/Preferences-en.lproj" "$PREFS_APP/Contents/Resources/en.lproj"
-cp "$BIN_DIR/LiquidPreview" "$PREFS_APP/Contents/MacOS/ChimePreferences"
+cp "$BIN_DIR/ChimePreferences" "$PREFS_APP/Contents/MacOS/ChimePreferences"
 
 # Stamp version & Sparkle metadata when provided (used by tag-triggered release CI)
 if [[ -n "$VERSION" ]]; then

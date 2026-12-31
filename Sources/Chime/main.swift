@@ -52,7 +52,7 @@ private func runApplication() {
     let bundleId = Bundle.main.bundleIdentifier ?? InputSourceRegistrar.bundleIdentifier
 
     guard let server = IMKServer(name: connectionName, bundleIdentifier: bundleId) else {
-        fputs("[RimeLiquid] Failed to start IMKServer (\(connectionName) / \(bundleId))\n", stderr)
+        fputs("[Chime] Failed to start IMKServer (\(connectionName) / \(bundleId))\n", stderr)
         exit(1)
     }
 

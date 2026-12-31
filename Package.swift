@@ -8,15 +8,15 @@ let librimeLib = "\(packageDir)/Vendor/librime/lib"
 let sparkleDir = "\(packageDir)/Vendor/Sparkle"
 
 let package = Package(
-    name: "RimeLiquid",
+    name: "Chime",
     platforms: [
         .macOS(.v26),
     ],
     products: [
         .library(name: "RimeEngine", targets: ["RimeEngine"]),
         .library(name: "LiquidUI", targets: ["LiquidUI"]),
-        .executable(name: "RimeLiquidIME", targets: ["RimeLiquidIME"]),
-        .executable(name: "LiquidPreview", targets: ["LiquidPreview"]),
+        .executable(name: "Chime", targets: ["Chime"]),
+        .executable(name: "ChimePreferences", targets: ["ChimePreferences"]),
     ],
     targets: [
         .systemLibrary(
@@ -50,7 +50,7 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "RimeLiquidIME",
+            name: "Chime",
             dependencies: ["RimeEngine", "LiquidUI"],
             swiftSettings: [
                 .unsafeFlags(["-F\(sparkleDir)"]),
@@ -67,7 +67,7 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "LiquidPreview",
+            name: "ChimePreferences",
             dependencies: ["RimeEngine", "LiquidUI"],
             linkerSettings: [
                 .linkedFramework("AppKit"),
@@ -75,7 +75,7 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "RimeLiquidTests",
+            name: "ChimeTests",
             dependencies: ["RimeEngine", "LiquidUI"]
         ),
     ]

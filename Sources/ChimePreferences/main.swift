@@ -260,7 +260,7 @@ private struct GlassSegmentActionButton: View {
     }
 }
 
-struct LiquidPreviewRootView: View {
+struct ChimePreferencesRootView: View {
     @StateObject private var model = PreviewModel()
     @Namespace private var backdropNamespace
     @Namespace private var controlsNamespace
@@ -611,7 +611,7 @@ struct LiquidPreviewRootView: View {
 }
 
 @MainActor
-private final class PreviewAppDelegate: NSObject, NSApplicationDelegate {
+private final class PreferencesAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }
@@ -630,7 +630,7 @@ private func buildMainMenu() -> NSMenu {
     let appMenu = NSMenu(title: "清韵")
     let checkUpdateItem = appMenu.addItem(
         withTitle: "检查更新…",
-        action: #selector(PreviewAppDelegate.checkForUpdates(_:)),
+        action: #selector(PreferencesAppDelegate.checkForUpdates(_:)),
         keyEquivalent: ""
     )
     checkUpdateItem.target = NSApp.delegate
@@ -680,9 +680,9 @@ private func buildMainMenu() -> NSMenu {
 }
 
 @MainActor
-private func launchPreview() {
+private func launchPreferences() {
     let app = NSApplication.shared
-    let delegate = PreviewAppDelegate()
+    let delegate = PreferencesAppDelegate()
     app.delegate = delegate
     app.setActivationPolicy(.regular)
     app.mainMenu = buildMainMenu()
@@ -699,7 +699,7 @@ private func launchPreview() {
     window.titlebarSeparatorStyle = .none
     window.isMovableByWindowBackground = true
     window.center()
-    let hostingView = NSHostingView(rootView: LiquidPreviewRootView())
+    let hostingView = NSHostingView(rootView: ChimePreferencesRootView())
     hostingView.safeAreaRegions = []
     window.contentView = hostingView
     window.makeKeyAndOrderFront(nil)
@@ -709,4 +709,4 @@ private func launchPreview() {
     }
 }
 
-launchPreview()
+launchPreferences()

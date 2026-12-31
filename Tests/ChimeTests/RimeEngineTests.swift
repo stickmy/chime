@@ -16,7 +16,7 @@ struct RimeEngineTests {
     @Test("Starts isolated librime session, toggles ascii_mode, and shuts down cleanly")
     func isolatedSessionLifecycle() throws {
         let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("rime-liquid-test-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("chime-test-\(UUID().uuidString)", isDirectory: true)
         let sharedDir = tmp.appendingPathComponent("shared", isDirectory: true)
         let userDir = tmp.appendingPathComponent("user", isDirectory: true)
         let logDir = tmp.appendingPathComponent("logs", isDirectory: true)

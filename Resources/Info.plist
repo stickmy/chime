@@ -69,9 +69,9 @@
     <key>InputMethodConnectionName</key>
     <string>Chime_1_Connection</string>
     <key>InputMethodServerControllerClass</key>
-    <string>RimeLiquidInputController</string>
+    <string>ChimeInputController</string>
     <key>InputMethodServerDelegateClass</key>
-    <string>RimeLiquidInputController</string>
+    <string>ChimeInputController</string>
     <key>LSBackgroundOnly</key>
     <false/>
     <key>LSMinimumSystemVersion</key>

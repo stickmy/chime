@@ -5,8 +5,8 @@ EXPECTED_ID="com.stickmy.inputmethod.Chime"
 APP_PATH="/Library/Input Methods/Chime.app"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
-# If PackageKit relocated the new bundle into Chime*.localized/Chime.app due to a legacy pre-release
-# bundle ID collision at /Library/Input Methods/Chime.app, normalize it back to the canonical path.
+# If PackageKit relocated the bundle into Chime*.localized/Chime.app due to a bundle ID collision
+# at /Library/Input Methods/Chime.app, normalize it back to the canonical path.
 shopt -s nullglob
 for relocated_dir in "/Library/Input Methods"/Chime*.localized; do
   relocated_app="${relocated_dir}/Chime.app"
@@ -14,7 +14,6 @@ for relocated_dir in "/Library/Input Methods"/Chime*.localized; do
     relocated_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$relocated_app/Contents/Info.plist" 2>/dev/null || true)"
     if [[ "$relocated_id" == "$EXPECTED_ID" ]]; then
       pkill -x Chime 2>/dev/null || true
-      pkill -x RimeLiquidIME 2>/dev/null || true
       rm -rf "$APP_PATH"
       mv "$relocated_app" "$APP_PATH"
     fi

@@ -122,7 +122,7 @@ public final class RimeRuntime: @unchecked Sendable {
 
         guard let rimeApi = rime_get_api() else {
             lock.unlock()
-            fputs("[RimeLiquid] Failed to acquire RimeApi pointer\n", stderr)
+            fputs("[Chime] Failed to acquire RimeApi pointer\n", stderr)
             return
         }
 
@@ -312,7 +312,7 @@ public final class RimeRuntime: @unchecked Sendable {
                         config.distributionCodeName.withCString { distCodePtr in
                             config.distributionVersion.withCString { distVerPtr in
                                 "rime.chime".withCString { appNamePtr in
-                                    var traits = rime_liquid_make_traits()
+                                    var traits = chime_rime_make_traits()
                                     traits.shared_data_dir = sharedPtr
                                     traits.user_data_dir = userPtr
                                     traits.log_dir = logPtr

@@ -12,7 +12,7 @@ final class IMECoordinator {
     var server: IMKServer?
     let candidatePanel: CandidatePanelController
     let statusBadge: StatusBadgeController
-    weak var activeController: LiquidInputController?
+    weak var activeController: ChimeInputController?
     private var lastKnownCaretRect: CGRect = CGRect(x: 400, y: 400, width: 2, height: 20)
 
     private init() {
@@ -123,8 +123,8 @@ final class IMECoordinator {
 
 /// Core macOS `InputMethodKit` controller bridging host apps, `RimeEngine`, and `LiquidUI`.
 @MainActor
-@objc(RimeLiquidInputController)
-final class LiquidInputController: IMKInputController, CandidatePanelInteractionDelegate {
+@objc(ChimeInputController)
+final class ChimeInputController: IMKInputController, CandidatePanelInteractionDelegate {
     private var session: RimeSession?
     private weak var currentClient: AnyObject?
     private var hasMarkedText = false

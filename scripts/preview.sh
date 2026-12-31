@@ -7,6 +7,6 @@ if [[ ! -f "$ROOT/Vendor/librime/lib/librime.1.dylib" ]]; then
 fi
 
 cd "$ROOT"
-swift build --product LiquidPreview
+swift build --product ChimePreferences
 BIN_DIR="$(swift build --show-bin-path)"
-exec "$BIN_DIR/LiquidPreview"
+exec "$BIN_DIR/ChimePreferences"

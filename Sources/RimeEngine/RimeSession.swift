@@ -116,7 +116,7 @@ public final class RimeSession: @unchecked Sendable {
     /// Read current composition & candidate page snapshot without mutating state.
     public func snapshot() -> CompositionSnapshot {
         guard ensureAlive() else { return .empty }
-        var ctx = rime_liquid_make_context()
+        var ctx = chime_rime_make_context()
         guard api.pointee.get_context?(sessionId, &ctx) == True else { return .empty }
         defer { _ = api.pointee.free_context?(&ctx) }
 
@@ -184,7 +184,7 @@ public final class RimeSession: @unchecked Sendable {
 
     public func status() -> EngineStatus? {
         guard ensureAlive() else { return nil }
-        var st = rime_liquid_make_status()
+        var st = chime_rime_make_status()
         guard api.pointee.get_status?(sessionId, &st) == True else { return nil }
         defer { _ = api.pointee.free_status?(&st) }
 
@@ -202,7 +202,7 @@ public final class RimeSession: @unchecked Sendable {
     }
 
     private func consumeCommit() -> String? {
-        var commit = rime_liquid_make_commit()
+        var commit = chime_rime_make_commit()
         guard api.pointee.get_commit?(sessionId, &commit) == True else { return nil }
         defer { _ = api.pointee.free_commit?(&commit) }
         return commit.text.map { String(cString: $0) }

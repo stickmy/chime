@@ -9,7 +9,7 @@ enum InputSourceRegistrar {
     static func installAndEnable(bundleURL: URL) -> Bool {
         let registerStatus = TISRegisterInputSource(bundleURL as CFURL)
         if registerStatus != noErr {
-            fputs("[RimeLiquid] TISRegisterInputSource returned status \(registerStatus)\n", stderr)
+            fputs("[Chime] TISRegisterInputSource returned status \(registerStatus)\n", stderr)
         }
 
         // Query all input sources (including currently disabled ones) matching our bundle ID
@@ -18,7 +18,7 @@ enum InputSourceRegistrar {
         ]
         guard let list = TISCreateInputSourceList(filter as CFDictionary, true)?.takeRetainedValue() as? [TISInputSource],
               !list.isEmpty else {
-            fputs("[RimeLiquid] Input source not found in TIS registry for \(bundleIdentifier)\n", stderr)
+            fputs("[Chime] Input source not found in TIS registry for \(bundleIdentifier)\n", stderr)
             return false
         }
 
@@ -62,7 +62,7 @@ enum InputSourceRegistrar {
     static func registerOnly(bundleURL: URL) -> Bool {
         let registerStatus = TISRegisterInputSource(bundleURL as CFURL)
         if registerStatus != noErr {
-            fputs("[RimeLiquid] TISRegisterInputSource returned status \(registerStatus)\n", stderr)
+            fputs("[Chime] TISRegisterInputSource returned status \(registerStatus)\n", stderr)
             return false
         }
         return true
@@ -83,7 +83,7 @@ enum InputSourceRegistrar {
         for source in ordered {
             let status = TISDisableInputSource(source)
             if status != noErr {
-                fputs("[RimeLiquid] TISDisableInputSource returned status \(status)\n", stderr)
+                fputs("[Chime] TISDisableInputSource returned status \(status)\n", stderr)
                 ok = false
             }
         }

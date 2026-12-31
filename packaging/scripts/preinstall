@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Stop running Chime / legacy RimeLiquid processes gracefully before installing or upgrading
+# Stop running Chime processes gracefully before installing or upgrading
 pkill -x Chime 2>/dev/null || true
 pkill -x ChimePreferences 2>/dev/null || true
-pkill -x RimeLiquidIME 2>/dev/null || true
-pkill -x LiquidPreview 2>/dev/null || true
 sleep 0.3
 
-# Remove any legacy pre-release Chime.app carrying the old RimeLiquid bundle ID so it cannot conflict
+# Remove any existing Chime.app carrying a mismatched bundle ID so it cannot conflict
 APP_PATH="/Library/Input Methods/Chime.app"
 if [[ -f "$APP_PATH/Contents/Info.plist" ]]; then
   EXISTING_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist" 2>/dev/null || true)"
