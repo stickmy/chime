@@ -38,6 +38,12 @@ private func runApplication() {
         exit(0)
     }
 
+    // Never fall through into the long-running IMKServer loop if invoked with an unknown --flag
+    if let unknownFlag = args.dropFirst().first(where: { $0.hasPrefix("--") }) {
+        fputs("[Chime] Unknown option: \(unknownFlag)\n", stderr)
+        exit(2)
+    }
+
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
 

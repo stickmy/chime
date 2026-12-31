@@ -1,8 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+EXPECTED_ID="com.stickmy.inputmethod.Chime"
 APP_PATH="/Library/Input Methods/Chime.app"
+RELOCATED_DIR="/Library/Input Methods/Chime.localized"
+RELOCATED_APP="${RELOCATED_DIR}/Chime.app"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
+# If PackageKit relocated the new bundle into Chime.localized/Chime.app due to a legacy pre-release
+# bundle ID collision at /Library/Input Methods/Chime.app, normalize it back to the canonical path.
+if [[ -d "$RELOCATED_APP" ]]; then
+  RELOCATED_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$RELOCATED_APP/Contents/Info.plist" 2>/dev/null || true)"
+  if [[ "$RELOCATED_ID" == "$EXPECTED_ID" ]]; then
+    pkill -x RimeLiquidIME 2>/dev/null || true
+    rm -rf "$APP_PATH"
+    mv "$RELOCATED_APP" "$APP_PATH"
+    rm -rf "$RELOCATED_DIR"
+  fi
+fi
 
 CONSOLE_USER="$(stat -f '%Su' /dev/console 2>/dev/null || true)"
 if [[ -z "$CONSOLE_USER" || "$CONSOLE_USER" == "root" || "$CONSOLE_USER" == "loginwindow" ]]; then
@@ -18,24 +33,39 @@ run_as_user() {
   launchctl asuser "$USER_UID" sudo -u "$CONSOLE_USER" "$@"
 }
 
-# Register bundle with LaunchServices for the active desktop user
-run_as_user "$LSREGISTER" -f "$APP_PATH" 2>/dev/null || true
+run_as_user_timed() {
+  local seconds="$1"
+  shift
+  launchctl asuser "$USER_UID" sudo -u "$CONSOLE_USER" perl -e 'alarm shift @ARGV; exec @ARGV' "$seconds" "$@"
+}
 
-# Register & attempt to enable Text Input Source (parent container + Simplified Chinese mode)
-run_as_user "$APP_PATH/Contents/MacOS/RimeLiquidIME" --install 2>/dev/null || true
+# Register bundle with LaunchServices for the active desktop user
+run_as_user_timed 10 "$LSREGISTER" -f "$APP_PATH" 2>/dev/null || true
+
+# Verify the installed bundle matches our expected ID before invoking CLI subcommands
+INSTALLED_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist" 2>/dev/null || true)"
+SHOULD_OPEN_SETTINGS=false
+
+if [[ "$INSTALLED_ID" == "$EXPECTED_ID" ]]; then
+  # Register & attempt to enable Text Input Source (parent container + Simplified Chinese mode)
+  run_as_user_timed 10 "$APP_PATH/Contents/MacOS/RimeLiquidIME" --install 2>/dev/null || true
+
+  # Check actual user-visible enabled TIS list BEFORE restarting TextInput agents
+  if ! run_as_user_timed 10 "$APP_PATH/Contents/MacOS/RimeLiquidIME" --is-enabled 2>/dev/null; then
+    SHOULD_OPEN_SETTINGS=true
+  fi
+fi
 
 # Launch background IME so initial bundled rime-ice dictionaries deploy automatically
-run_as_user open -g "$APP_PATH" 2>/dev/null || true
+run_as_user_timed 10 open -g "$APP_PATH" 2>/dev/null || true
 
 # Refresh macOS menu bar input source list so Chime appears promptly
 run_as_user killall TextInputMenuAgent TextInputSwitcher 2>/dev/null || true
 
-# On macOS 15/26, system privacy protections can prevent third-party installers from silently
-# adding themselves to the user's enabled input sources list. On a fresh install where Chime is
-# not yet enabled, open System Settings -> Keyboard directly so the user can add it in one click
-# (skipped silently on Sparkle/pkg upgrades where Chime is already enabled).
-if ! run_as_user "$APP_PATH/Contents/MacOS/RimeLiquidIME" --is-enabled 2>/dev/null; then
-  run_as_user open "x-apple.systempreferences:com.apple.Keyboard-Settings.extension" 2>/dev/null || true
+# On macOS 15/26 fresh installs where privacy protections prevent silent auto-enable,
+# open System Settings -> Keyboard cleanly in the background so postinstall never blocks Installer.
+if [[ "$SHOULD_OPEN_SETTINGS" == true ]]; then
+  run_as_user_timed 10 open "x-apple.systempreferences:com.apple.Keyboard-Settings.extension" 2>/dev/null || true
 fi
 
 exit 0
