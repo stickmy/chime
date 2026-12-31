@@ -64,9 +64,11 @@ mkdir -p \
   "$APP_DIR/Contents/MacOS" \
   "$APP_DIR/Contents/Frameworks/rime-plugins" \
   "$APP_DIR/Contents/Resources" \
-  "$PREFS_APP/Contents/MacOS"
+  "$PREFS_APP/Contents/MacOS" \
+  "$PREFS_APP/Contents/Resources"
 
 cp "$ROOT/Resources/Info.plist" "$APP_DIR/Contents/Info.plist"
+cp "$ROOT/Resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 cp "$ROOT/Resources/menu-icon.pdf" "$APP_DIR/Contents/Resources/menu-icon.pdf"
 cp "$ROOT/Resources/menu-icon.png" "$APP_DIR/Contents/Resources/menu-icon.png"
 cp -R "$ROOT/Resources/zh-Hans.lproj" "$APP_DIR/Contents/Resources/zh-Hans.lproj"
@@ -82,6 +84,7 @@ fi
 # Bundle LiquidPreview as its own nested helper app with an independent CFBundleIdentifier
 # so launching Preferences never collides with the IME's LaunchServices registration.
 cp "$ROOT/Resources/Preferences-Info.plist" "$PREFS_APP/Contents/Info.plist"
+cp "$ROOT/Resources/AppIcon.icns" "$PREFS_APP/Contents/Resources/AppIcon.icns"
 cp "$BIN_DIR/LiquidPreview" "$PREFS_APP/Contents/MacOS/LiquidPreview"
 
 # Stamp version & Sparkle metadata when provided (used by tag-triggered release CI)

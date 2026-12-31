@@ -8,6 +8,8 @@
     <string>Chime</string>
     <key>CFBundleExecutable</key>
     <string>RimeLiquidIME</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.shiki.inputmethod.RimeLiquid</string>
     <key>CFBundleInfoDictionaryVersion</key>
