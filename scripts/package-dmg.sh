@@ -86,7 +86,7 @@ pkgbuild \
   --root "$PKG_ROOT" \
   --component-plist "$COMPONENT_PLIST" \
   --scripts "$PKG_SCRIPTS" \
-  --identifier "com.shiki.inputmethod.RimeLiquid.pkg" \
+  --identifier "com.stickmy.inputmethod.Chime.pkg" \
   --version "$VERSION" \
   --install-location "/" \
   "$COMPONENT_PKG"

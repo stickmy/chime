@@ -6,9 +6,9 @@
     <string>清韵</string>
     <key>CFBundleName</key>
     <string>清韵</string>
-    <key>com.shiki.inputmethod.RimeLiquid</key>
+    <key>com.stickmy.inputmethod.Chime</key>
     <string>清韵</string>
-    <key>com.shiki.inputmethod.RimeLiquid.Hans</key>
+    <key>com.stickmy.inputmethod.Chime.Hans</key>
     <string>清韵</string>
 </dict>
 </plist>

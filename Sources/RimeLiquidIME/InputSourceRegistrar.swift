@@ -4,7 +4,7 @@ import Foundation
 
 /// Carbon Text Input Source (TIS) registration helper for `--install` CLI usage.
 enum InputSourceRegistrar {
-    static let bundleIdentifier = "com.shiki.inputmethod.RimeLiquid"
+    static let bundleIdentifier = "com.stickmy.inputmethod.Chime"
 
     static func installAndEnable(bundleURL: URL) -> Bool {
         let registerStatus = TISRegisterInputSource(bundleURL as CFURL)

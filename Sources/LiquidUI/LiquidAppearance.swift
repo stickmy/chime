@@ -162,16 +162,27 @@ public struct LiquidAppearance: Codable, Equatable, Sendable {
 
     public static var configFileURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".config/chime", isDirectory: true)
+            .appendingPathComponent("appearance.json")
+    }
+
+    private static var legacyConfigFileURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".config/rime-liquid", isDirectory: true)
             .appendingPathComponent("appearance.json")
     }
 
     public static func load(from url: URL = configFileURL) -> LiquidAppearance {
-        guard let data = try? Data(contentsOf: url),
-              let decoded = try? JSONDecoder().decode(LiquidAppearance.self, from: data) else {
-            return .default
+        if let data = try? Data(contentsOf: url),
+           let decoded = try? JSONDecoder().decode(LiquidAppearance.self, from: data) {
+            return decoded
         }
-        return decoded
+        if url == configFileURL,
+           let legacyData = try? Data(contentsOf: legacyConfigFileURL),
+           let decoded = try? JSONDecoder().decode(LiquidAppearance.self, from: legacyData) {
+            return decoded
+        }
+        return .default
     }
 
     public func save(to url: URL = configFileURL) throws {
@@ -192,8 +203,8 @@ public struct LiquidAppearance: Codable, Equatable, Sendable {
 
 /// Distributed notifications bridging `LiquidPreview` (Preferences helper) and the live IME process.
 public enum LiquidAppearanceSync {
-    public static let didChangeNotification = Notification.Name("com.shiki.rime-liquid.appearanceDidChange")
-    public static let checkForUpdatesNotification = Notification.Name("com.shiki.rime-liquid.checkForUpdates")
+    public static let didChangeNotification = Notification.Name("com.stickmy.inputmethod.Chime.appearanceDidChange")
+    public static let checkForUpdatesNotification = Notification.Name("com.stickmy.inputmethod.Chime.checkForUpdates")
 
     public static func notifyChanged() {
         DistributedNotificationCenter.default().postNotificationName(

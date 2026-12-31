@@ -11,7 +11,7 @@
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.shiki.inputmethod.RimeLiquid</string>
+    <string>com.stickmy.inputmethod.Chime</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
@@ -32,10 +32,10 @@
     <dict>
         <key>tsInputModeListKey</key>
         <dict>
-            <key>com.shiki.inputmethod.RimeLiquid.Hans</key>
+            <key>com.stickmy.inputmethod.Chime.Hans</key>
             <dict>
                 <key>TISInputSourceID</key>
-                <string>com.shiki.inputmethod.RimeLiquid.Hans</string>
+                <string>com.stickmy.inputmethod.Chime.Hans</string>
                 <key>TISIntendedLanguage</key>
                 <string>zh-Hans</string>
                 <key>tsInputModeAlternateMenuIconFileKey</key>
@@ -63,11 +63,11 @@
         </dict>
         <key>tsVisibleInputModeOrderedArrayKey</key>
         <array>
-            <string>com.shiki.inputmethod.RimeLiquid.Hans</string>
+            <string>com.stickmy.inputmethod.Chime.Hans</string>
         </array>
     </dict>
     <key>InputMethodConnectionName</key>
-    <string>RimeLiquid_1_Connection</string>
+    <string>Chime_1_Connection</string>
     <key>InputMethodServerControllerClass</key>
     <string>RimeLiquidInputController</string>
     <key>InputMethodServerDelegateClass</key>
@@ -95,6 +95,6 @@
     <key>TICapsLockLanguageSwitchCapable</key>
     <true/>
     <key>TISInputSourceID</key>
-    <string>com.shiki.inputmethod.RimeLiquid</string>
+    <string>com.stickmy.inputmethod.Chime</string>
 </dict>
 </plist>

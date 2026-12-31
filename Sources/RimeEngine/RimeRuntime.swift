@@ -16,7 +16,7 @@ public struct RimeRuntimeConfig: Sendable {
         userDataDir: URL,
         logDir: URL,
         distributionName: String = "清韵",
-        distributionCodeName: String = "RimeLiquid",
+        distributionCodeName: String = "Chime",
         distributionVersion: String = "0.1.0"
     ) {
         self.sharedDataDir = sharedDataDir
@@ -40,7 +40,7 @@ public struct RimeRuntimeConfig: Sendable {
             sharedDir = userDir
         }
         let logDir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-            .appendingPathComponent("rime-liquid-logs", isDirectory: true)
+            .appendingPathComponent("chime-logs", isDirectory: true)
 
         let distributionVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
         return RimeRuntimeConfig(
@@ -311,7 +311,7 @@ public final class RimeRuntime: @unchecked Sendable {
                     config.distributionName.withCString { distNamePtr in
                         config.distributionCodeName.withCString { distCodePtr in
                             config.distributionVersion.withCString { distVerPtr in
-                                "rime.liquid".withCString { appNamePtr in
+                                "rime.chime".withCString { appNamePtr in
                                     var traits = rime_liquid_make_traits()
                                     traits.shared_data_dir = sharedPtr
                                     traits.user_data_dir = userPtr

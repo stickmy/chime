@@ -42,7 +42,7 @@ private func runApplication() {
     app.setActivationPolicy(.accessory)
 
     let connectionName = Bundle.main.object(forInfoDictionaryKey: "InputMethodConnectionName") as? String
-        ?? "RimeLiquid_1_Connection"
+        ?? "Chime_1_Connection"
     let bundleId = Bundle.main.bundleIdentifier ?? InputSourceRegistrar.bundleIdentifier
 
     guard let server = IMKServer(name: connectionName, bundleIdentifier: bundleId) else {

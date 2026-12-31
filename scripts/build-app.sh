@@ -57,7 +57,7 @@ swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --product LiquidPreview
 
 BIN_DIR="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --show-bin-path)"
 APP_DIR="$ROOT/dist/${APP_NAME}.app"
-PREFS_APP="$APP_DIR/Contents/Helpers/RimeLiquidPreferences.app"
+PREFS_APP="$APP_DIR/Contents/Helpers/ChimePreferences.app"
 
 rm -rf "$APP_DIR"
 mkdir -p \
