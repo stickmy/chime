@@ -21,7 +21,7 @@ run_as_user() {
 # Register bundle with LaunchServices for the active desktop user
 run_as_user "$LSREGISTER" -f "$APP_PATH" 2>/dev/null || true
 
-# Register & enable Text Input Source (parent container + Simplified Chinese mode)
+# Register & attempt to enable Text Input Source (parent container + Simplified Chinese mode)
 run_as_user "$APP_PATH/Contents/MacOS/RimeLiquidIME" --install 2>/dev/null || true
 
 # Launch background IME so initial bundled rime-ice dictionaries deploy automatically
@@ -29,5 +29,13 @@ run_as_user open -g "$APP_PATH" 2>/dev/null || true
 
 # Refresh macOS menu bar input source list so Chime appears promptly
 run_as_user killall TextInputMenuAgent TextInputSwitcher 2>/dev/null || true
+
+# On macOS 15/26, system privacy protections can prevent third-party installers from silently
+# adding themselves to the user's enabled input sources list. On a fresh install where Chime is
+# not yet enabled, open System Settings -> Keyboard directly so the user can add it in one click
+# (skipped silently on Sparkle/pkg upgrades where Chime is already enabled).
+if ! run_as_user "$APP_PATH/Contents/MacOS/RimeLiquidIME" --is-enabled 2>/dev/null; then
+  run_as_user open "x-apple.systempreferences:com.apple.Keyboard-Settings.extension" 2>/dev/null || true
+fi
 
 exit 0

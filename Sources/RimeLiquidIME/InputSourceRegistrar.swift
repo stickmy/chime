@@ -36,8 +36,27 @@ enum InputSourceRegistrar {
             if status == noErr {
                 enabledAny = true
             }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.15))
         }
         return enabledAny
+    }
+
+    /// Checks the actual user-visible enabled TIS list (`includeAllInstalled = false`),
+    /// avoiding the false-positive `kTISPropertyInputSourceIsEnabled` metadata flag on macOS 14–26.
+    static func isEnabledInUserList() -> Bool {
+        guard let visible = TISCreateInputSourceList(nil, false)?.takeRetainedValue() as? [TISInputSource] else {
+            return false
+        }
+        for source in visible {
+            guard let ptr = TISGetInputSourceProperty(source, kTISPropertyBundleID),
+                  let bid = Unmanaged<AnyObject>.fromOpaque(ptr).takeUnretainedValue() as? String else {
+                continue
+            }
+            if bid == bundleIdentifier {
+                return true
+            }
+        }
+        return false
     }
 
     static func registerOnly(bundleURL: URL) -> Bool {

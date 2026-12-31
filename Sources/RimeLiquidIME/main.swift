@@ -8,18 +8,26 @@ private func runApplication() {
     let args = CommandLine.arguments
 
     if args.contains("--install") {
+        _ = NSApplication.shared
         let bundleURL = Bundle.main.bundleURL
         let ok = InputSourceRegistrar.installAndEnable(bundleURL: bundleURL)
         exit(ok ? 0 : 1)
     }
 
     if args.contains("--register-only") {
+        _ = NSApplication.shared
         let bundleURL = Bundle.main.bundleURL
         let ok = InputSourceRegistrar.registerOnly(bundleURL: bundleURL)
         exit(ok ? 0 : 1)
     }
 
+    if args.contains("--is-enabled") {
+        _ = NSApplication.shared
+        exit(InputSourceRegistrar.isEnabledInUserList() ? 0 : 1)
+    }
+
     if args.contains("--uninstall") {
+        _ = NSApplication.shared
         let ok = InputSourceRegistrar.disableAll()
         exit(ok ? 0 : 1)
     }
