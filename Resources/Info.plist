@@ -92,7 +92,7 @@
     <key>SUFeedURL</key>
     <string>https://github.com/stickmy/chime/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key>
-    <string></string>
+    <string>4A8e0elpBg+WyqyC42rdVadkDB38jqyGR1is/voC61M=</string>
     <key>SUScheduledCheckInterval</key>
     <integer>86400</integer>
     <key>TICapsLockLanguageSwitchCapable</key>

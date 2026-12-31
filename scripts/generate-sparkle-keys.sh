@@ -16,11 +16,13 @@ echo "==> Generating/checking Sparkle EdDSA keypair in macOS Keychain (account: 
 "$ROOT/Vendor/Sparkle/bin/generate_keys" --account "$ACCOUNT"
 
 PUB_KEY="$("$ROOT/Vendor/Sparkle/bin/generate_keys" --account "$ACCOUNT" -p)"
-TMP_KEY="$(mktemp)"
-trap 'rm -f "$TMP_KEY"' EXIT
+TMP_DIR="$(mktemp -d)"
+chmod 700 "$TMP_DIR"
+TMP_KEY="$TMP_DIR/sparkle.key"
+trap 'rm -rf "$TMP_DIR"' EXIT
 "$ROOT/Vendor/Sparkle/bin/generate_keys" --account "$ACCOUNT" -x "$TMP_KEY"
 tr -d '\n' < "$TMP_KEY" | pbcopy
-rm -f "$TMP_KEY"
+rm -rf "$TMP_DIR"
 
 echo ""
 echo "==> Done!"
